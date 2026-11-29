@@ -33,7 +33,7 @@
     "@yudiel/react-qr-scanner": "^2.6.0",
     "clsx": "^2.1.1",
     "isbn3": "^2.0.13",
-    "lucide-react": "^1.80.0",
+    "lucide-react": "^1.82.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "tailwindcss": "^4.3.5"
