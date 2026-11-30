@@ -415,8 +415,8 @@ const Scan = () => {
   const hint = (text: string) => (!live ? "" : looking ? "Got it" : reticle ? "" : text);
 
   return (
-    <main className="lb-scan flex flex-col pt-4 md:pt-0 lg:h-dvh">
-      <header className="flex h-12 shrink-0 items-center gap-2.5 border-b border-(--scan-row) px-3 md:h-18 md:gap-3.5 md:px-7 xl:h-19 xl:gap-4 xl:px-10">
+    <main className="lb-scan flex flex-col lg:h-dvh">
+      <header className="flex h-16 shrink-0 items-center gap-2.5 border-b border-(--scan-row) px-3 md:h-18 md:gap-3.5 md:px-7 xl:h-19 xl:gap-4 xl:px-10">
         <CloseLink />
         <h1 className="font-display text-[0.9375rem] font-semibold md:text-[1.1875rem] xl:text-xl">
           Keep scanning
