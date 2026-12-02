@@ -8,6 +8,7 @@
 export * from "./barcodeDTO.ts";
 export * from "./bookBatchDeleteRequest.ts";
 export * from "./bookDTO.ts";
+export * from "./bookVerifiedRequest.ts";
 export * from "./crawlerStatus.ts";
 export * from "./crawlerStatusStatus.ts";
 export * from "./crawlJobDTO.ts";

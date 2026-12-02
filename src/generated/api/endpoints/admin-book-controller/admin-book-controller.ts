@@ -14,7 +14,13 @@ import type {
 
 import { customFetch } from "../../../../api/mutator.ts";
 import type { BodyType } from "../../../../api/mutator.ts";
-import type { BookBatchDeleteRequest, BookDTO, CreateBookBody, UpdateBookBody } from "../../models";
+import type {
+  BookBatchDeleteRequest,
+  BookDTO,
+  BookVerifiedRequest,
+  CreateBookBody,
+  UpdateBookBody,
+} from "../../models";
 
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
@@ -324,6 +330,87 @@ export const useCreateBook = <TError = void, TContext = unknown>(
   TContext
 > => {
   return useMutation(getCreateBookMutationOptions(options), queryClient);
+};
+export const getSetBookVerifiedUrl = (isbn: string) => {
+  return `/api/v1/admin/books/${isbn}/verified`;
+};
+
+export const setBookVerified = async (
+  isbn: string,
+  bookVerifiedRequest: BookVerifiedRequest,
+  options?: Parameters<typeof customFetch>[1],
+): Promise<BookDTO> => {
+  return customFetch<BookDTO>(getSetBookVerifiedUrl(isbn), {
+    ...options,
+    method: "PATCH",
+    headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
+    body: JSON.stringify(bookVerifiedRequest),
+  });
+};
+
+export const getSetBookVerifiedMutationKey = () => ["setBookVerified"] as const;
+
+export const getSetBookVerifiedMutationOptions = <TError = void, TContext = unknown>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof setBookVerified>>,
+    TError,
+    SetBookVerifiedMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof setBookVerified>>,
+  TError,
+  SetBookVerifiedMutationVariables,
+  TContext
+> => {
+  const mutationKey = getSetBookVerifiedMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof setBookVerified>>,
+    SetBookVerifiedMutationVariables
+  > = (props) => {
+    const { isbn, data } = props ?? {};
+
+    return setBookVerified(isbn, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type SetBookVerifiedMutationResult = NonNullable<
+  Awaited<ReturnType<typeof setBookVerified>>
+>;
+export type SetBookVerifiedMutationBody = BodyType<BookVerifiedRequest>;
+export type SetBookVerifiedMutationError = void;
+export type SetBookVerifiedMutationVariables = {
+  isbn: string;
+  data: BodyType<BookVerifiedRequest>;
+};
+
+export const useSetBookVerified = <TError = void, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof setBookVerified>>,
+      TError,
+      SetBookVerifiedMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof setBookVerified>>,
+  TError,
+  SetBookVerifiedMutationVariables,
+  TContext
+> => {
+  return useMutation(getSetBookVerifiedMutationOptions(options), queryClient);
 };
 export const getDeleteBooksBulkUrl = () => {
   return `/api/v1/admin/books/bulk`;
