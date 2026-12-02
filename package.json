@@ -18,6 +18,7 @@
     "fmt:check": "oxfmt --check",
     "knip": "knip",
     "gen:api": "orval",
+    "gen:api:local": "SPEC_URL=$PWD/../libri-api/openapi/openapi.json orval",
     "gen:pwa-assets": "pwa-assets-generator",
     "test": "vitest run",
     "test:mutation": "stryker run"
