@@ -5,3 +5,4 @@ export * from "./image-controller/image-controller.ts";
 export * from "./ping-controller/ping-controller.ts";
 export * from "./purgatory-controller/purgatory-controller.ts";
 export * from "./source-controller/source-controller.ts";
+export * from "./user-book-controller/user-book-controller.ts";

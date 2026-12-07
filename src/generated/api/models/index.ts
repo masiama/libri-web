@@ -5,10 +5,10 @@
  * OpenAPI spec version: v0
  */
 
+export * from "./authorSuggestionDTO.ts";
 export * from "./barcodeDTO.ts";
 export * from "./bookBatchDeleteRequest.ts";
 export * from "./bookDTO.ts";
-export * from "./bookVerifiedRequest.ts";
 export * from "./crawlerStatus.ts";
 export * from "./crawlerStatusStatus.ts";
 export * from "./crawlJobDTO.ts";
@@ -17,10 +17,13 @@ export * from "./crawlJobErrorDTO.ts";
 export * from "./createBookBody.ts";
 export * from "./getImageParams.ts";
 export * from "./getImageSide.ts";
+export * from "./listAuthorSuggestionsParams.ts";
 export * from "./listBooksParams.ts";
 export * from "./listCrawlJobErrorsParams.ts";
 export * from "./listCrawlJobsParams.ts";
+export * from "./listMyBooksParams.ts";
 export * from "./listPurgatoryBooksParams.ts";
+export * from "./ownedBookDTO.ts";
 export * from "./pagedModelBookDTO.ts";
 export * from "./pagedModelCrawlJobDTO.ts";
 export * from "./pagedModelCrawlJobErrorDTO.ts";
@@ -32,5 +35,6 @@ export * from "./problemDetailProperties.ts";
 export * from "./purgatoryApproveRequest.ts";
 export * from "./purgatoryBookDTO.ts";
 export * from "./purgatoryBulkDeleteRequest.ts";
+export * from "./searchBooksParams.ts";
 export * from "./sourceDTO.ts";
 export * from "./updateBookBody.ts";

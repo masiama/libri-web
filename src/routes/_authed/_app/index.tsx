@@ -8,12 +8,13 @@ import { CoverSkeleton } from "#/components/Loaders";
 import { LoadFailed } from "#/components/LoadFailed";
 import { Pager } from "#/components/Pager";
 import { SearchField } from "#/components/SearchField";
-import { getGetImageUrl, useListBooks } from "#/generated/api/endpoints";
+import { getGetImageUrl, useListMyBooks, useSearchBooks } from "#/generated/api/endpoints";
 import { formatAuthors } from "#/lib/cover";
 import { textLang } from "#/lib/lang";
 import { parsePage, parseQuery } from "#/lib/page";
 
 const PAGE_SIZE = 20;
+const SEARCH_LIMIT = 10;
 
 const NoResults = ({ q }: { q: string }) => (
   <div className="flex flex-col items-center gap-3 px-2 pt-8 text-center md:pt-16">
@@ -32,12 +33,29 @@ const NoResults = ({ q }: { q: string }) => (
   </div>
 );
 
+const EmptyLibrary = () => (
+  <div className="flex flex-col items-center gap-3 px-2 pt-8 text-center md:pt-16">
+    <ConfusedDino question={false} />
+    <h2 className="font-display m-0 text-[1.1875rem] font-extrabold md:text-2xl">No books yet</h2>
+    <p className="lb-muted m-0 max-w-75 text-[0.9375rem] md:max-w-90 md:text-base">
+      Books you add to your library will show up here.
+    </p>
+    <Link to="/scan" className="lb-btn lb-btn--soft mt-2 px-6">
+      <ScanIcon size={20} />
+      Scan a book
+    </Link>
+  </div>
+);
+
 const Library = () => {
   const { page, q } = Route.useSearch();
-  const { data, isFetching, isError, refetch } = useListBooks(
-    { filter: q || undefined, page: page - 1, size: PAGE_SIZE },
-    { query: { retry: 2 } },
+  const mine = useListMyBooks(
+    { page: page - 1, size: PAGE_SIZE },
+    { query: { enabled: !q, retry: 2 } },
   );
+  const search = useSearchBooks({ q }, { query: { enabled: !!q, retry: 2 } });
+  const { data, isFetching, isError, refetch } = q ? search : mine;
+  const books = q ? search.data?.map(({ book }) => book) : mine.data?.content;
   const isLoading = isFetching && !data;
   const retried = useRef(false);
   const focusAfterRetry = (el: HTMLButtonElement | null) => {
@@ -45,11 +63,10 @@ const Library = () => {
     retried.current = false;
     el.focus();
   };
-  const [lastMeta, setLastMeta] = useState({ q, meta: data?.page });
-  if (data?.page && (lastMeta.q !== q || lastMeta.meta !== data.page))
-    setLastMeta({ q, meta: data.page });
-  const pageMeta = data?.page ?? (lastMeta.q === q ? lastMeta.meta : undefined);
-  const total = pageMeta?.totalElements;
+  const [lastMeta, setLastMeta] = useState(mine.data?.page);
+  if (mine.data?.page && lastMeta !== mine.data.page) setLastMeta(mine.data.page);
+  const pageMeta = q ? undefined : (mine.data?.page ?? lastMeta);
+  const total = q ? books?.length : pageMeta?.totalElements;
   const lastPage = pageMeta && Math.max(1, pageMeta.totalPages ?? 1);
 
   if (lastPage && page > lastPage)
@@ -60,14 +77,15 @@ const Library = () => {
       <div className="flex items-center gap-2.5 md:gap-3">
         <h1 className="lb-title md:text-[1.875rem] lg:text-[2rem]">Library</h1>
         <output className="lb-chip empty:hidden">
-          {total !== undefined && `${total} ${q ? "results" : "books"}`}
+          {total !== undefined &&
+            `${total}${q && total === SEARCH_LIMIT ? "+" : ""} ${q ? "results" : "books"}`}
         </output>
       </div>
       <SearchField className="md:hidden" />
       {isError && !data ? (
         <div role="alert" className="lb-state">
           <LoadFailed
-            title={q ? "The search didn’t work" : "The library didn’t load"}
+            title={q ? "The search didn’t work" : "Your library didn’t load"}
             buttonRef={focusAfterRetry}
             onRetry={() => {
               retried.current = true;
@@ -75,14 +93,18 @@ const Library = () => {
             }}
           />
         </div>
-      ) : data?.content.length === 0 ? (
-        <NoResults q={q} />
+      ) : books?.length === 0 ? (
+        q ? (
+          <NoResults q={q} />
+        ) : (
+          <EmptyLibrary />
+        )
       ) : (
         <>
           <div className="lb-grid" aria-busy={isLoading}>
             {isLoading
               ? Array.from({ length: PAGE_SIZE }, (_, i) => <CoverSkeleton key={i} />)
-              : data?.content.map((book) => (
+              : books?.map((book) => (
                   <Link
                     key={book.isbn}
                     to="/books/$isbn"
@@ -107,7 +129,7 @@ const Library = () => {
                   </Link>
                 ))}
           </div>
-          {(lastPage || isLoading) && (
+          {!q && (lastPage || isLoading) && (
             <Pager
               page={page}
               loading={isLoading}

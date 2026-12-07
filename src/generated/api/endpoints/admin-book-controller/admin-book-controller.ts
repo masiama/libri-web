@@ -4,21 +4,32 @@
  * OpenAPI definition
  * OpenAPI spec version: v0
  */
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import type {
+  DataTag,
+  DefinedInitialDataOptions,
+  DefinedUseQueryResult,
   MutationFunction,
   QueryClient,
+  QueryFunction,
+  QueryKey,
+  UndefinedInitialDataOptions,
   UseMutationOptions,
   UseMutationResult,
+  UseQueryOptions,
+  UseQueryResult,
 } from "@tanstack/react-query";
 
 import { customFetch } from "../../../../api/mutator.ts";
 import type { BodyType } from "../../../../api/mutator.ts";
 import type {
+  AuthorSuggestionDTO,
   BookBatchDeleteRequest,
   BookDTO,
-  BookVerifiedRequest,
   CreateBookBody,
+  ListAuthorSuggestionsParams,
+  ListBooksParams,
+  PagedModelBookDTO,
   UpdateBookBody,
 } from "../../models";
 
@@ -57,6 +68,21 @@ const getHeaders = (
     RequestInit["headers"],
     Record<string, unknown>
   >;
+};
+
+const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKey: K } => {
+  const result = { queryKey } as T & { queryKey: K };
+  for (const key of Object.keys(query)) {
+    // The explicit queryKey always wins, matching the previous
+    // `{ ...query, queryKey }` spread where it was set last.
+    if (key === "queryKey") continue;
+    Object.defineProperty(result, key, {
+      enumerable: true,
+      configurable: true,
+      get: () => (query as Record<string, unknown>)[key],
+    });
+  }
+  return result;
 };
 
 export const getUpdateBookUrl = (isbn: string) => {
@@ -232,6 +258,129 @@ export const useDeleteBook = <TError = void, TContext = unknown>(
 > => {
   return useMutation(getDeleteBookMutationOptions(options), queryClient);
 };
+export const getListBooksUrl = (params?: ListBooksParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    const explodeParameters = ["sort"];
+
+    if (Array.isArray(value) && explodeParameters.includes(key)) {
+      value.forEach((v) => {
+        normalizedParams.append(key, v === null ? "null" : String(v));
+      });
+      return;
+    }
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/v1/admin/books?${stringifiedParams}`
+    : `/api/v1/admin/books`;
+};
+
+export const listBooks = async (
+  params?: ListBooksParams,
+  options?: Parameters<typeof customFetch>[1],
+): Promise<PagedModelBookDTO> => {
+  return customFetch<PagedModelBookDTO>(getListBooksUrl(params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListBooksQueryKey = (params?: ListBooksParams) => {
+  return [`/api/v1/admin/books`, ...(params ? [params] : [])] as const;
+};
+
+export const getListBooksQueryOptions = <
+  TData = Awaited<ReturnType<typeof listBooks>>,
+  TError = unknown,
+>(
+  params?: ListBooksParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof listBooks>>, TError, TData>>;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListBooksQueryKey(params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listBooks>>> = ({ signal }) =>
+    listBooks(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listBooks>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type ListBooksQueryResult = NonNullable<Awaited<ReturnType<typeof listBooks>>>;
+export type ListBooksQueryError = unknown;
+
+export function useListBooks<TData = Awaited<ReturnType<typeof listBooks>>, TError = unknown>(
+  params: undefined | ListBooksParams,
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof listBooks>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listBooks>>,
+          TError,
+          Awaited<ReturnType<typeof listBooks>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useListBooks<TData = Awaited<ReturnType<typeof listBooks>>, TError = unknown>(
+  params?: ListBooksParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof listBooks>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listBooks>>,
+          TError,
+          Awaited<ReturnType<typeof listBooks>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useListBooks<TData = Awaited<ReturnType<typeof listBooks>>, TError = unknown>(
+  params?: ListBooksParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof listBooks>>, TError, TData>>;
+    request?: SecondParameter<typeof customFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useListBooks<TData = Awaited<ReturnType<typeof listBooks>>, TError = unknown>(
+  params?: ListBooksParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof listBooks>>, TError, TData>>;
+    request?: SecondParameter<typeof customFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getListBooksQueryOptions(params, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
 export const getCreateBookUrl = () => {
   return `/api/v1/admin/books`;
 };
@@ -331,87 +480,144 @@ export const useCreateBook = <TError = void, TContext = unknown>(
 > => {
   return useMutation(getCreateBookMutationOptions(options), queryClient);
 };
-export const getSetBookVerifiedUrl = (isbn: string) => {
-  return `/api/v1/admin/books/${isbn}/verified`;
+export const getListAuthorSuggestionsUrl = (params?: ListAuthorSuggestionsParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/v1/admin/books/authors?${stringifiedParams}`
+    : `/api/v1/admin/books/authors`;
 };
 
-export const setBookVerified = async (
-  isbn: string,
-  bookVerifiedRequest: BookVerifiedRequest,
+export const listAuthorSuggestions = async (
+  params?: ListAuthorSuggestionsParams,
   options?: Parameters<typeof customFetch>[1],
-): Promise<BookDTO> => {
-  return customFetch<BookDTO>(getSetBookVerifiedUrl(isbn), {
+): Promise<AuthorSuggestionDTO[]> => {
+  return customFetch<AuthorSuggestionDTO[]>(getListAuthorSuggestionsUrl(params), {
     ...options,
-    method: "PATCH",
-    headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
-    body: JSON.stringify(bookVerifiedRequest),
+    method: "GET",
   });
 };
 
-export const getSetBookVerifiedMutationKey = () => ["setBookVerified"] as const;
-
-export const getSetBookVerifiedMutationOptions = <TError = void, TContext = unknown>(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof setBookVerified>>,
-    TError,
-    SetBookVerifiedMutationVariables,
-    TContext
-  >;
-  request?: SecondParameter<typeof customFetch>;
-}): UseMutationOptions<
-  Awaited<ReturnType<typeof setBookVerified>>,
-  TError,
-  SetBookVerifiedMutationVariables,
-  TContext
-> => {
-  const mutationKey = getSetBookVerifiedMutationKey();
-  const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
-      ? options
-      : { ...options, mutation: { ...options.mutation, mutationKey } }
-    : { mutation: { mutationKey }, request: undefined };
-
-  const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof setBookVerified>>,
-    SetBookVerifiedMutationVariables
-  > = (props) => {
-    const { isbn, data } = props ?? {};
-
-    return setBookVerified(isbn, data, requestOptions);
-  };
-
-  return { mutationFn, ...mutationOptions };
+export const getListAuthorSuggestionsQueryKey = (params?: ListAuthorSuggestionsParams) => {
+  return [`/api/v1/admin/books/authors`, ...(params ? [params] : [])] as const;
 };
 
-export type SetBookVerifiedMutationResult = NonNullable<
-  Awaited<ReturnType<typeof setBookVerified>>
->;
-export type SetBookVerifiedMutationBody = BodyType<BookVerifiedRequest>;
-export type SetBookVerifiedMutationError = void;
-export type SetBookVerifiedMutationVariables = {
-  isbn: string;
-  data: BodyType<BookVerifiedRequest>;
-};
-
-export const useSetBookVerified = <TError = void, TContext = unknown>(
+export const getListAuthorSuggestionsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listAuthorSuggestions>>,
+  TError = unknown,
+>(
+  params?: ListAuthorSuggestionsParams,
   options?: {
-    mutation?: UseMutationOptions<
-      Awaited<ReturnType<typeof setBookVerified>>,
-      TError,
-      SetBookVerifiedMutationVariables,
-      TContext
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listAuthorSuggestions>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListAuthorSuggestionsQueryKey(params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listAuthorSuggestions>>> = ({ signal }) =>
+    listAuthorSuggestions(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listAuthorSuggestions>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type ListAuthorSuggestionsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listAuthorSuggestions>>
+>;
+export type ListAuthorSuggestionsQueryError = unknown;
+
+export function useListAuthorSuggestions<
+  TData = Awaited<ReturnType<typeof listAuthorSuggestions>>,
+  TError = unknown,
+>(
+  params: undefined | ListAuthorSuggestionsParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listAuthorSuggestions>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAuthorSuggestions>>,
+          TError,
+          Awaited<ReturnType<typeof listAuthorSuggestions>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useListAuthorSuggestions<
+  TData = Awaited<ReturnType<typeof listAuthorSuggestions>>,
+  TError = unknown,
+>(
+  params?: ListAuthorSuggestionsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listAuthorSuggestions>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAuthorSuggestions>>,
+          TError,
+          Awaited<ReturnType<typeof listAuthorSuggestions>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useListAuthorSuggestions<
+  TData = Awaited<ReturnType<typeof listAuthorSuggestions>>,
+  TError = unknown,
+>(
+  params?: ListAuthorSuggestionsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listAuthorSuggestions>>, TError, TData>
     >;
     request?: SecondParameter<typeof customFetch>;
   },
   queryClient?: QueryClient,
-): UseMutationResult<
-  Awaited<ReturnType<typeof setBookVerified>>,
-  TError,
-  SetBookVerifiedMutationVariables,
-  TContext
-> => {
-  return useMutation(getSetBookVerifiedMutationOptions(options), queryClient);
-};
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useListAuthorSuggestions<
+  TData = Awaited<ReturnType<typeof listAuthorSuggestions>>,
+  TError = unknown,
+>(
+  params?: ListAuthorSuggestionsParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listAuthorSuggestions>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getListAuthorSuggestionsQueryOptions(params, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
 export const getDeleteBooksBulkUrl = () => {
   return `/api/v1/admin/books/bulk`;
 };

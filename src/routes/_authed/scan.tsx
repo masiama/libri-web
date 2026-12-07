@@ -381,7 +381,7 @@ const Scan = () => {
   });
   const [rows, setRows] = useState<ScannedBook[]>([]);
   if (scan && lookup.data && rows[0]?.id !== scan.id)
-    setRows([{ id: scan.id, book: lookup.data }, ...rows]);
+    setRows([{ id: scan.id, book: lookup.data.book }, ...rows]);
   const looking = lookup.isLoading || (lookup.isFetching && lookup.isError);
   const notFound = isNotFound(lookup.error);
   const failed = lookup.isError && !notFound && !looking;
@@ -405,7 +405,7 @@ const Scan = () => {
 
   useEffect(() => {
     navigator.permissions
-      ?.query({ name: "camera" as PermissionName })
+      ?.query({ name: "camera" })
       .then(({ state }) =>
         state === "denied" ? block() : setCamera(state === "granted" ? "on" : "ask"),
       )
@@ -501,7 +501,7 @@ const Scan = () => {
                   key={scan.id}
                   code={code}
                   looking={looking}
-                  book={lookup.data}
+                  book={lookup.data?.book}
                   milestone={rows.length % 10 === 0 ? rows.length : undefined}
                 />
               ))}

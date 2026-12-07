@@ -243,12 +243,10 @@ const StatePage = ({ alert, children }: React.PropsWithChildren<{ alert?: boolea
 
 const BookDetail = () => {
   const { isbn } = Route.useParams();
-  const {
-    data: book,
-    isFetching,
-    error,
-    refetch,
-  } = useGetBookByIsbn(isbn, { query: { retry: (count, err) => !isNotFound(err) && count < 3 } });
+  const { data, isFetching, error, refetch } = useGetBookByIsbn(isbn, {
+    query: { retry: (count, err) => !isNotFound(err) && count < 3 },
+  });
+  const book = data?.book;
   const retried = useRef(false);
   const focusAfterRetry = (el: HTMLElement | null) => {
     if (!el || !retried.current) return;

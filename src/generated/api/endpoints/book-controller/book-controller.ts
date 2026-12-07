@@ -18,7 +18,7 @@ import type {
 } from "@tanstack/react-query";
 
 import { customFetch } from "../../../../api/mutator.ts";
-import type { BookDTO, ListBooksParams, PagedModelBookDTO } from "../../models";
+import type { OwnedBookDTO, SearchBooksParams } from "../../models";
 
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
@@ -37,19 +37,10 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   return result;
 };
 
-export const getListBooksUrl = (params?: ListBooksParams) => {
+export const getSearchBooksUrl = (params: SearchBooksParams) => {
   const normalizedParams = new URLSearchParams();
 
   Object.entries(params || {}).forEach(([key, value]) => {
-    const explodeParameters = ["sort"];
-
-    if (Array.isArray(value) && explodeParameters.includes(key)) {
-      value.forEach((v) => {
-        normalizedParams.append(key, v === null ? "null" : String(v));
-      });
-      return;
-    }
-
     if (value !== undefined) {
       normalizedParams.append(key, value === null ? "null" : String(value));
     }
@@ -60,56 +51,56 @@ export const getListBooksUrl = (params?: ListBooksParams) => {
   return stringifiedParams.length > 0 ? `/api/v1/books?${stringifiedParams}` : `/api/v1/books`;
 };
 
-export const listBooks = async (
-  params?: ListBooksParams,
+export const searchBooks = async (
+  params: SearchBooksParams,
   options?: Parameters<typeof customFetch>[1],
-): Promise<PagedModelBookDTO> => {
-  return customFetch<PagedModelBookDTO>(getListBooksUrl(params), {
+): Promise<OwnedBookDTO[]> => {
+  return customFetch<OwnedBookDTO[]>(getSearchBooksUrl(params), {
     ...options,
     method: "GET",
   });
 };
 
-export const getListBooksQueryKey = (params?: ListBooksParams) => {
+export const getSearchBooksQueryKey = (params?: SearchBooksParams) => {
   return [`/api/v1/books`, ...(params ? [params] : [])] as const;
 };
 
-export const getListBooksQueryOptions = <
-  TData = Awaited<ReturnType<typeof listBooks>>,
+export const getSearchBooksQueryOptions = <
+  TData = Awaited<ReturnType<typeof searchBooks>>,
   TError = unknown,
 >(
-  params?: ListBooksParams,
+  params: SearchBooksParams,
   options?: {
-    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof listBooks>>, TError, TData>>;
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof searchBooks>>, TError, TData>>;
     request?: SecondParameter<typeof customFetch>;
   },
 ) => {
   const { query: queryOptions, request: requestOptions } = options ?? {};
 
-  const queryKey = queryOptions?.queryKey ?? getListBooksQueryKey(params);
+  const queryKey = queryOptions?.queryKey ?? getSearchBooksQueryKey(params);
 
-  const queryFn: QueryFunction<Awaited<ReturnType<typeof listBooks>>> = ({ signal }) =>
-    listBooks(params, { signal, ...requestOptions });
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof searchBooks>>> = ({ signal }) =>
+    searchBooks(params, { signal, ...requestOptions });
 
   return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
-    Awaited<ReturnType<typeof listBooks>>,
+    Awaited<ReturnType<typeof searchBooks>>,
     TError,
     TData
   > & { queryKey: DataTag<QueryKey, TData, TError> };
 };
 
-export type ListBooksQueryResult = NonNullable<Awaited<ReturnType<typeof listBooks>>>;
-export type ListBooksQueryError = unknown;
+export type SearchBooksQueryResult = NonNullable<Awaited<ReturnType<typeof searchBooks>>>;
+export type SearchBooksQueryError = unknown;
 
-export function useListBooks<TData = Awaited<ReturnType<typeof listBooks>>, TError = unknown>(
-  params: undefined | ListBooksParams,
+export function useSearchBooks<TData = Awaited<ReturnType<typeof searchBooks>>, TError = unknown>(
+  params: SearchBooksParams,
   options: {
-    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof listBooks>>, TError, TData>> &
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof searchBooks>>, TError, TData>> &
       Pick<
         DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof listBooks>>,
+          Awaited<ReturnType<typeof searchBooks>>,
           TError,
-          Awaited<ReturnType<typeof listBooks>>
+          Awaited<ReturnType<typeof searchBooks>>
         >,
         "initialData"
       >;
@@ -117,15 +108,15 @@ export function useListBooks<TData = Awaited<ReturnType<typeof listBooks>>, TErr
   },
   queryClient?: QueryClient,
 ): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-export function useListBooks<TData = Awaited<ReturnType<typeof listBooks>>, TError = unknown>(
-  params?: ListBooksParams,
+export function useSearchBooks<TData = Awaited<ReturnType<typeof searchBooks>>, TError = unknown>(
+  params: SearchBooksParams,
   options?: {
-    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof listBooks>>, TError, TData>> &
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof searchBooks>>, TError, TData>> &
       Pick<
         UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof listBooks>>,
+          Awaited<ReturnType<typeof searchBooks>>,
           TError,
-          Awaited<ReturnType<typeof listBooks>>
+          Awaited<ReturnType<typeof searchBooks>>
         >,
         "initialData"
       >;
@@ -133,23 +124,23 @@ export function useListBooks<TData = Awaited<ReturnType<typeof listBooks>>, TErr
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-export function useListBooks<TData = Awaited<ReturnType<typeof listBooks>>, TError = unknown>(
-  params?: ListBooksParams,
+export function useSearchBooks<TData = Awaited<ReturnType<typeof searchBooks>>, TError = unknown>(
+  params: SearchBooksParams,
   options?: {
-    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof listBooks>>, TError, TData>>;
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof searchBooks>>, TError, TData>>;
     request?: SecondParameter<typeof customFetch>;
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-export function useListBooks<TData = Awaited<ReturnType<typeof listBooks>>, TError = unknown>(
-  params?: ListBooksParams,
+export function useSearchBooks<TData = Awaited<ReturnType<typeof searchBooks>>, TError = unknown>(
+  params: SearchBooksParams,
   options?: {
-    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof listBooks>>, TError, TData>>;
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof searchBooks>>, TError, TData>>;
     request?: SecondParameter<typeof customFetch>;
   },
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
-  const queryOptions = getListBooksQueryOptions(params, options);
+  const queryOptions = getSearchBooksQueryOptions(params, options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
     queryKey: DataTag<QueryKey, TData, TError>;
@@ -165,8 +156,8 @@ export const getGetBookByIsbnUrl = (code: string) => {
 export const getBookByIsbn = async (
   code: string,
   options?: Parameters<typeof customFetch>[1],
-): Promise<BookDTO> => {
-  return customFetch<BookDTO>(getGetBookByIsbnUrl(code), {
+): Promise<OwnedBookDTO> => {
+  return customFetch<OwnedBookDTO>(getGetBookByIsbnUrl(code), {
     ...options,
     method: "GET",
   });

@@ -5,6 +5,6 @@
  * OpenAPI spec version: v0
  */
 
-export interface BookVerifiedRequest {
-  verified: boolean;
-}
+export type SearchBooksParams = {
+  q: string;
+};
