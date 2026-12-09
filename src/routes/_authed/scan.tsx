@@ -20,6 +20,7 @@ import { useBackClick } from "#/lib/back";
 import { suggestIsbnFix } from "#/lib/ean13";
 import { readScanMode, saveScanMode } from "#/lib/scanMode";
 import type { ScanMode } from "#/lib/scanMode";
+import { scanView, withBook } from "#/lib/scanState";
 
 const DoneLink = () => {
   const onBack = useBackClick();
@@ -76,28 +77,23 @@ const Scan = () => {
   if (scan && lookup.data) {
     const { book, owned } = lookup.data;
     if (snapshot?.id !== scan.id) setSnapshot({ id: scan.id, data: lookup.data });
-    if (!rows.some((row) => row.book.isbn === book.isbn)) setRows([{ book, owned }, ...rows]);
+    const next = withBook(rows, { book, owned });
+    if (next !== rows) setRows(next);
   }
   const phase = scan && scanAdd.cardPhaseOf(scan.id);
   const result = snapshot?.id === scan?.id ? snapshot?.data : undefined;
-  const autoAdd = scan?.mode === "add" && !!result && !result.owned;
-  const looking =
-    lookup.isLoading ||
-    (lookup.isFetching && lookup.isError) ||
-    (autoAdd && (!phase || phase === "pending" || phase === "adding"));
   const notFound = isNotFound(lookup.error);
-  const failed = lookup.isError && !notFound && !looking;
   const cardFix = scan?.typed ? null : fix;
-  const added = phase === "added";
-  const addFailed = phase === "failed" && !!result && !result.owned;
-  const ownership = result && (result.owned && !added ? "own" : "locked");
-  const reticle = looking
-    ? "locked"
-    : cardFix || failed || addFailed
-      ? "error"
-      : notFound
-        ? "warn"
-        : ownership;
+  const { looking, failed, added, reticle } = scanView({
+    mode: scan?.mode,
+    result,
+    phase,
+    loading: lookup.isLoading,
+    retrying: lookup.isFetching && lookup.isError,
+    notFound,
+    lookupFailed: lookup.isError && !notFound,
+    cardFix: !!cardFix,
+  });
 
   const [camera, setCamera] = useState<CamState | undefined>(() =>
     navigator.permissions ? undefined : "ask",

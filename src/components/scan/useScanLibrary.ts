@@ -9,19 +9,9 @@ import {
   removeMyBook,
 } from "#/generated/api/endpoints";
 import type { BookDTO, OwnedBookDTO } from "#/generated/api/models";
+import { resolvePhases } from "#/lib/scanState";
+import type { CardPhase, LibraryPhase } from "#/lib/scanState";
 import { createBusyTimer } from "#/lib/useBusySpinner";
-
-export type LibraryPhase =
-  | "pending"
-  | "adding"
-  | "added"
-  | "failed"
-  | "undoPending"
-  | "undoing"
-  | "undoFailed"
-  | "removed";
-
-export type CardPhase = "pending" | "adding" | "added" | "failed";
 
 const STEPS = {
   add: { start: "pending", shown: "adding", done: "added", failed: "failed", owned: true },
@@ -40,24 +30,14 @@ const libraryTotal = (queryClient: QueryClient) =>
     .then((list) => list.page?.totalElements ?? 0)
     .catch(() => 0);
 
-const resolvePhases = (initial: Record<string, LibraryPhase>, queryClient: QueryClient) => {
-  const resolved: Record<string, LibraryPhase> = {};
-  for (const [isbn, phase] of Object.entries(initial)) {
-    const owned = queryClient.getQueryData<OwnedBookDTO>(getGetBookByIsbnQueryKey(isbn))?.owned;
-    if (phase === "pending" || phase === "adding") {
-      if (owned) resolved[isbn] = "added";
-    } else if (phase === "undoPending" || phase === "undoing") {
-      resolved[isbn] = owned ? "added" : "removed";
-    } else {
-      resolved[isbn] = phase;
-    }
-  }
-  return resolved;
-};
-
 export const useScanLibrary = (initial: Record<string, LibraryPhase> = {}) => {
   const queryClient = useQueryClient();
-  const [phases, setPhases] = useState(() => resolvePhases(initial, queryClient));
+  const [phases, setPhases] = useState(() =>
+    resolvePhases(
+      initial,
+      (isbn) => queryClient.getQueryData<OwnedBookDTO>(getGetBookByIsbnQueryKey(isbn))?.owned,
+    ),
+  );
   const [cardPhases, setCardPhases] = useState<Record<number, CardPhase>>({});
   const [milestones, setMilestones] = useState<Record<number, number>>({});
 

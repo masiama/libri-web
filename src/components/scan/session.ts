@@ -1,5 +1,5 @@
 import type { ScannedBook } from "#/components/scan/SessionList";
-import type { LibraryPhase } from "#/components/scan/useScanLibrary";
+import type { LibraryPhase } from "#/lib/scanState";
 
 type SavedSession = {
   historyKey?: string;

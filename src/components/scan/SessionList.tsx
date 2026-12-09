@@ -5,12 +5,12 @@ import { Cover } from "#/components/Cover";
 import { Plus, Undo2 } from "#/components/icons";
 import { BarSpinner } from "#/components/Loaders";
 import { CoverBadge } from "#/components/scan/CoverBadge";
-import type { LibraryPhase } from "#/components/scan/useScanLibrary";
 import { getGetImageUrl } from "#/generated/api/endpoints";
 import type { BookDTO } from "#/generated/api/models";
 import { formatAuthors } from "#/lib/cover";
 import { textLang } from "#/lib/lang";
 import type { ScanMode } from "#/lib/scanMode";
+import type { LibraryPhase } from "#/lib/scanState";
 
 export type ScannedBook = { book: BookDTO; owned: boolean };
 

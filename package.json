@@ -21,7 +21,7 @@
     "gen:api:local": "SPEC_URL=$PWD/../libri-api/openapi/openapi.json orval",
     "gen:pwa-assets": "pwa-assets-generator",
     "test": "vitest run",
-    "check": "pnpm build && pnpm lint && pnpm fmt:check && pnpm knip && pnpm test",
+    "check": "pnpm type-check && vite build --logLevel warn && pnpm lint && pnpm fmt:check && pnpm knip && pnpm test",
     "test:mutation": "stryker run"
   },
   "dependencies": {
