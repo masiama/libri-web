@@ -4,28 +4,30 @@ import clsx from "clsx";
 import { useEffect, useState } from "react";
 
 import { isNotFound } from "#/api/mutator";
-import { Camera, CameraOff, ChevronDown, SwitchCamera, X } from "#/components/icons";
+import { Camera, CameraOff, ChevronDown, SwitchCamera } from "#/components/icons";
 import { CameraNotice, NOTICE_TEXT } from "#/components/scan/CameraNotice";
 import { LookupCard, LookupFailed, NotInCatalogue, Unreadable } from "#/components/scan/cards";
 import { ManualField } from "#/components/scan/ManualField";
+import { ModeSwitch } from "#/components/scan/ModeSwitch";
 import { SessionList } from "#/components/scan/SessionList";
 import type { ScannedBook } from "#/components/scan/SessionList";
 import { useGetBookByIsbn } from "#/generated/api/endpoints";
 import { useBackClick } from "#/lib/back";
 import { suggestIsbnFix } from "#/lib/ean13";
+import { readScanMode, saveScanMode } from "#/lib/scanMode";
+import type { ScanMode } from "#/lib/scanMode";
 
-const CloseLink = () => {
+const DoneLink = () => {
   const onBack = useBackClick();
 
   return (
     <Link
       to="/"
       search={{ page: 1, q: "" }}
-      aria-label="Close scanner"
-      className="lb-btn lb-btn--icon bg-(--scan-row)"
+      className="lb-btn font-display text-primary-ink bg-primary-soft ml-auto h-11 min-h-0 px-4.5 text-[0.8125rem] font-semibold md:text-sm"
       onClick={onBack}
     >
-      <X aria-hidden className="size-4.5 stroke-[2.5] md:size-6 md:stroke-2" />
+      Done
     </Link>
   );
 };
@@ -37,6 +39,11 @@ const HINT = "text-muted absolute inset-x-0 text-center text-[0.8125rem] md:text
 const CARD = "absolute inset-x-3 bottom-3 md:right-auto md:bottom-6 md:left-6 md:w-110";
 
 const Scan = () => {
+  const [mode, setMode] = useState(readScanMode);
+  const changeMode = (next: ScanMode) => {
+    setMode(next);
+    saveScanMode(next);
+  };
   const [scan, setScan] = useState<{ id: number; code: string; typed: boolean }>();
   const scanCode = (code: string, typed = false) =>
     setScan((s) => ({ id: (s?.id ?? 0) + 1, code, typed }));
@@ -82,14 +89,10 @@ const Scan = () => {
 
   return (
     <main className="lb-scan flex flex-col lg:h-dvh">
-      <header className="flex h-16 shrink-0 items-center gap-2.5 border-b border-(--scan-row) px-3 md:h-18 md:gap-3.5 md:px-7 xl:h-19 xl:gap-4 xl:px-10">
-        <CloseLink />
-        <h1 className="font-display text-[0.9375rem] font-semibold md:text-[1.1875rem] xl:text-xl">
-          Keep scanning
-        </h1>
-        <p className="lb-chip lb-chip--frog ml-auto py-1.5 md:px-3.5 md:py-1.75 md:text-sm">
-          {rows.length} scanned
-        </p>
+      <header className="flex h-15 shrink-0 items-center gap-3 border-b border-(--scan-row) px-4 md:h-18 md:px-7 xl:h-19 xl:px-10">
+        <h1 className="sr-only">Scan books</h1>
+        <ModeSwitch mode={mode} onChange={changeMode} />
+        <DoneLink />
       </header>
       <div className="flex min-h-0 flex-1 flex-col gap-3 pt-3 md:gap-5 md:px-7 md:pt-5 md:pb-7 lg:flex-row xl:gap-8 xl:px-10 xl:py-8">
         <div className="lb-camera mx-3 h-95 shrink-0 md:mx-0 md:h-150 lg:h-auto lg:min-w-0 lg:flex-1">

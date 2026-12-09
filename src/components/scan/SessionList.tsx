@@ -11,12 +11,18 @@ export const SessionList = ({ rows }: { rows: ScannedBook[] }) => (
     aria-labelledby="session-title"
     className="flex flex-1 flex-col gap-2 rounded-t-3xl bg-(--scan-list) px-3 py-3.5 md:gap-2.5 md:rounded-3xl md:p-4.5 lg:min-h-0 lg:rounded-xl lg:p-5.5"
   >
-    <h2
-      id="session-title"
-      className="font-display text-[0.8125rem] font-semibold md:text-[0.9375rem]"
-    >
-      This session
-    </h2>
+    <div className="flex items-center justify-between gap-2">
+      <h2
+        id="session-title"
+        className="font-display text-[0.8125rem] font-semibold md:text-[0.9375rem]"
+      >
+        This session
+      </h2>
+      <p className="lb-chip font-display h-8 min-w-9 justify-center px-3">
+        {rows.length}
+        <span className="sr-only"> scanned</span>
+      </p>
+    </div>
     {rows.length ? (
       <ul className="grid content-start gap-2 md:grid-cols-2 lg:min-h-0 lg:grid-cols-1 lg:overflow-y-auto">
         {rows.map(({ id, book }) => (
