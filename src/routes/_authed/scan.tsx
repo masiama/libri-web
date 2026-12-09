@@ -43,6 +43,8 @@ const HINT = "text-muted absolute inset-x-0 text-center text-[0.8125rem] md:text
 
 const CARD = "absolute inset-x-3 bottom-3 md:right-auto md:bottom-6 md:left-6 md:w-110";
 
+const retryLookup = (count: number, err: unknown) => !isNotFound(err) && count < 1;
+
 const Scan = () => {
   const [mode, setMode] = useState(readScanMode);
   const changeMode = (next: ScanMode) => {
@@ -55,22 +57,30 @@ const Scan = () => {
   const scanAdd = useScanLibrary(restored?.phases);
   const saveSession = () => saveScanSession({ historyKey, rows, phases: scanAdd.phases });
   const refocus = useRef(false);
+  const takeFocus = (el: HTMLElement | null) => {
+    if (!el || !refocus.current) return;
+    refocus.current = false;
+    el.focus();
+  };
   const queryClient = useQueryClient();
   const lastScanId = useRef(0);
   const scanCode = (code: string, typed = false) => {
     const id = ++lastScanId.current;
+    refocus.current = false;
     setScan({ id, code, typed, mode });
-    if (mode === "add" && !suggestIsbnFix(code)) {
-      queryClient.query(getGetBookByIsbnQueryOptions(code)).then(
-        (found) => (found.owned ? undefined : scanAdd.add(found.book, code, id)),
-        () => undefined,
-      );
-    }
+    if (suggestIsbnFix(code)) return Promise.resolve(false);
+    return queryClient.query({ ...getGetBookByIsbnQueryOptions(code), retry: retryLookup }).then(
+      (found) => {
+        if (mode === "add" && !found.owned) void scanAdd.add(found.book, code, id);
+        return true;
+      },
+      () => false,
+    );
   };
   const code = scan?.code;
   const fix = code ? suggestIsbnFix(code) : null;
   const lookup = useGetBookByIsbn(code ?? "", {
-    query: { enabled: !!code && !fix, retry: (count, err) => !isNotFound(err) && count < 1 },
+    query: { enabled: !!code && !fix, retry: retryLookup },
   });
   const [rows, setRows] = useState<ScannedBook[]>(restored?.rows ?? []);
   const [snapshot, setSnapshot] = useState<{ id: number; data: OwnedBookDTO }>();
@@ -133,7 +143,7 @@ const Scan = () => {
         <div className="lb-camera mx-3 h-95 shrink-0 md:mx-0 md:h-150 lg:h-auto lg:min-w-0 lg:flex-1">
           {live && (
             <Scanner
-              onScan={(detected) => detected[0] && scanCode(detected[0].rawValue)}
+              onScan={(detected) => void (detected[0] && scanCode(detected[0].rawValue))}
               onError={({ kind }) => kind !== "aborted" && block()}
               constraints={deviceId ? { deviceId: { exact: deviceId } } : undefined}
               components={{ finder: false }}
@@ -199,7 +209,7 @@ const Scan = () => {
               !fix &&
               !failed &&
               (notFound ? (
-                <NotInCatalogue code={code} />
+                <NotInCatalogue code={code} cardRef={takeFocus} />
               ) : (
                 <LookupCard
                   key={scan.id}
@@ -230,12 +240,20 @@ const Scan = () => {
               <Unreadable
                 fix={cardFix}
                 onUse={() => {
+                  void scanCode(cardFix);
                   refocus.current = true;
-                  scanCode(cardFix);
                 }}
               />
             ) : (
-              failed && <LookupFailed onRetry={() => void lookup.refetch()} />
+              failed && (
+                <LookupFailed
+                  retryRef={takeFocus}
+                  onRetry={() => {
+                    refocus.current = true;
+                    void lookup.refetch();
+                  }}
+                />
+              )
             )}
           </div>
         </div>
@@ -266,7 +284,7 @@ const Scan = () => {
             looking={!!scan?.typed && looking}
             onFind={(found) => {
               if (found === code && lookup.isError) void lookup.refetch();
-              scanCode(found, true);
+              return scanCode(found, true);
             }}
           />
           <SessionList

@@ -6,12 +6,29 @@ import { Cover } from "#/components/Cover";
 import { ShelfDino } from "#/components/Dino";
 import { Check, ChevronRight, Plus, TriangleAlert } from "#/components/icons";
 import { BarSpinner } from "#/components/Loaders";
-import { CARD_SHELL } from "#/components/scan/cardShell";
+import { CARD_SHELL, TRY_AGAIN } from "#/components/scan/cardShell";
 import { CoverBadge } from "#/components/scan/CoverBadge";
 import { getGetImageUrl } from "#/generated/api/endpoints";
 import type { BookDTO } from "#/generated/api/models";
 import { formatAuthors } from "#/lib/cover";
 import { textLang } from "#/lib/lang";
+
+export const AlertCard = ({
+  title,
+  role,
+  children,
+}: React.PropsWithChildren<{ title: string; role?: "alert" }>) => (
+  <div
+    role={role}
+    className={clsx("bg-danger-soft flex flex-col gap-3 p-4 text-(--scan-danger-ink)", CARD_SHELL)}
+  >
+    <p className="font-display text-danger flex items-start gap-2 text-[0.9375rem]/tight font-extrabold">
+      <TriangleAlert aria-hidden strokeWidth={2.2} className="mt-px size-5.5 shrink-0" />
+      {title}
+    </p>
+    {children}
+  </div>
+);
 
 const CONFETTI_COLORS = [
   "var(--frog)",
@@ -117,29 +134,21 @@ export const ResultCard = ({ book, owned, already, milestone, add, onOpen }: Res
 
   if (failed && !owned) {
     return (
-      <div
-        role="alert"
-        className={clsx(
-          "bg-danger-soft flex flex-col gap-3 p-4 text-(--scan-danger-ink)",
-          CARD_SHELL,
-        )}
-      >
-        <p className="font-display text-danger flex items-start gap-2 text-[0.9375rem]/tight font-extrabold">
-          <TriangleAlert aria-hidden strokeWidth={2.2} className="mt-px size-5.5 shrink-0" />
-          Couldn’t add this book
-        </p>
+      <AlertCard role="alert" title="Couldn’t add this book">
         <p className="text-sm/[1.4]">Nothing was saved.</p>
-        <BookRow book={book} owned={false} onOpen={onOpen}>
-          <button
-            ref={focusWhenWanted(true)}
-            type="button"
-            className="text-danger-soft h-11 shrink-0 rounded-full bg-white px-4.5 text-[0.9375rem] font-bold"
-            onClick={onAdd}
-          >
-            Try again
-          </button>
-        </BookRow>
-      </div>
+        <div className="text-white">
+          <BookRow book={book} owned={false} onOpen={onOpen}>
+            <button
+              ref={focusWhenWanted(true)}
+              type="button"
+              className={clsx(TRY_AGAIN, "shrink-0")}
+              onClick={onAdd}
+            >
+              Try again
+            </button>
+          </BookRow>
+        </div>
+      </AlertCard>
     );
   }
 

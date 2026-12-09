@@ -1,10 +1,9 @@
 import clsx from "clsx";
 
 import { ConfusedDino } from "#/components/Dino";
-import { CircleAlert } from "#/components/icons";
 import { ScanSweep } from "#/components/Loaders";
-import { CARD_SHELL } from "#/components/scan/cardShell";
-import { ResultCard } from "#/components/scan/ResultCard";
+import { CARD_SHELL, TRY_AGAIN } from "#/components/scan/cardShell";
+import { AlertCard, ResultCard } from "#/components/scan/ResultCard";
 import type { AddState } from "#/components/scan/ResultCard";
 import type { OwnedBookDTO } from "#/generated/api/models";
 import { formatIsbn } from "#/lib/isbn";
@@ -19,10 +18,20 @@ type LookupCardProps = {
   onOpen: () => void;
 };
 
-const CARD_BOX = "rounded-[20px] p-3.5 md:rounded-3xl md:p-4";
+type NotInCatalogueProps = {
+  code: string;
+  cardRef: (el: HTMLDivElement | null) => void;
+};
 
-export const NotInCatalogue = ({ code }: { code: string }) => (
-  <div className={clsx("bg-primary-soft flex items-start gap-4 p-5 text-white", CARD_SHELL)}>
+export const NotInCatalogue = ({ code, cardRef }: NotInCatalogueProps) => (
+  <div
+    ref={cardRef}
+    tabIndex={-1}
+    className={clsx(
+      "bg-primary-soft flex items-start gap-4 p-5 text-white outline-none",
+      CARD_SHELL,
+    )}
+  >
     <ConfusedDino size={56} question={false} className="shrink-0" />
     <div className="flex min-w-0 flex-1 flex-col gap-2.5">
       <p className="font-display text-primary-ink text-base/[1.3] font-extrabold">
@@ -34,22 +43,6 @@ export const NotInCatalogue = ({ code }: { code: string }) => (
       <p className="text-ink mt-1 self-start rounded-full bg-black/26 px-3 py-1.5 font-mono text-sm font-medium">
         {formatIsbn(code)}
       </p>
-    </div>
-  </div>
-);
-
-const ALERT_TEXT = "text-danger-text/90 text-[0.8125rem] md:text-sm";
-
-const AlertCard = ({ title, children }: React.PropsWithChildren<{ title: string }>) => (
-  <div className={clsx("bg-danger-soft flex items-start gap-3", CARD_BOX)}>
-    <CircleAlert
-      strokeWidth={2.4}
-      aria-hidden
-      className="text-danger mt-px size-5.5 shrink-0 md:size-6"
-    />
-    <div className="min-w-0 flex-1">
-      <p className="text-danger-text text-[0.9375rem] font-bold md:text-base">{title}</p>
-      {children}
     </div>
   </div>
 );
@@ -81,21 +74,25 @@ export const SuggestFix = ({ fix, onUse, className }: SuggestFixProps) => (
 
 export const Unreadable = ({ fix, onUse }: { fix: string; onUse: () => void }) => (
   <AlertCard title="We can’t read this barcode">
-    <p className={clsx(ALERT_TEXT, "mt-0.5 leading-[1.45]")}>
+    <p className="text-sm/[1.4]">
       It isn’t a valid book or store code. Try the barcode on the back cover.
     </p>
-    <SuggestFix fix={fix} onUse={onUse} className="mt-3 rounded-[14px] text-(--scan-danger-ink)" />
+    <SuggestFix fix={fix} onUse={onUse} className="mt-0.5 rounded-[14px]" />
   </AlertCard>
 );
 
-export const LookupFailed = ({ onRetry }: { onRetry: () => void }) => (
+type LookupFailedProps = {
+  onRetry: () => void;
+  retryRef: (el: HTMLElement | null) => void;
+};
+
+export const LookupFailed = ({ onRetry, retryRef }: LookupFailedProps) => (
   <AlertCard title="We couldn’t look this up">
-    <p className={clsx(ALERT_TEXT, "mt-0.5 leading-[1.45]")}>
-      Check your connection, then try again.
-    </p>
+    <p className="text-sm/[1.4]">Check your connection, then try again.</p>
     <button
+      ref={retryRef}
       type="button"
-      className="lb-btn lb-btn--soft mt-2.5 min-h-(--tap) px-5"
+      className={clsx(TRY_AGAIN, "self-start")}
       onClick={onRetry}
     >
       Try again

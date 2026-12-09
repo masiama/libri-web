@@ -7,10 +7,12 @@ import { suggestIsbnFix } from "#/lib/ean13";
 
 import { SuggestFix } from "./cards";
 
+const clean = (value: string) => value.replace(/[\s-]/g, "");
+
 const isDesktop = () => matchMedia("(min-width: 68.75rem) and (pointer: fine)").matches;
 
 type ManualFieldProps = {
-  onFind: (code: string) => void;
+  onFind: (code: string) => Promise<boolean>;
   looking: boolean;
 };
 
@@ -23,19 +25,27 @@ export const ManualField = ({ onFind, looking }: ManualFieldProps) => {
     if (isDesktop()) input.current?.focus();
   }, []);
 
+  const find = (field: HTMLInputElement, code: string) => {
+    if (document.activeElement === field) field.select();
+    void onFind(code).then((found) => {
+      if (found && clean(field.value) === code) field.value = "";
+    });
+  };
+
   return (
     <form
       className="lb-field mx-3 md:mx-0 md:rounded-3xl md:bg-(--scan-panel) md:p-4.5 lg:gap-2.5 lg:rounded-xl lg:p-5.5"
       onSubmit={(e) => {
         e.preventDefault();
-        if (!input.current) return;
-        const code = input.current.value.replace(/[\s-]/g, "");
+        const field = input.current;
+        if (!field) return;
+        const code = clean(field.value);
         if (!code) return;
-        onFind(code);
         const bad = suggestIsbnFix(code);
         setError((prev) => (bad ? { fix: bad, n: (prev?.n ?? 0) + 1 } : undefined));
-        if (!bad) e.currentTarget.reset();
-        if (isDesktop()) input.current.focus();
+        if (isDesktop()) field.focus();
+        if (bad) void onFind(code);
+        else find(field, code);
       }}
     >
       <label
@@ -98,7 +108,7 @@ export const ManualField = ({ onFind, looking }: ManualFieldProps) => {
         <div
           key={error.n}
           role="alert"
-          className="bg-danger-soft text-danger-text flex flex-col gap-2.5 rounded-2xl p-3.5"
+          className="bg-danger-soft flex flex-col gap-2.5 rounded-2xl p-3.5 text-(--scan-danger-ink)"
         >
           <p
             id="manual-code-error"
@@ -111,11 +121,12 @@ export const ManualField = ({ onFind, looking }: ManualFieldProps) => {
             fix={error.fix}
             className="rounded-[12px]"
             onUse={() => {
-              if (!input.current) return;
-              input.current.value = "";
+              const field = input.current;
+              if (!field) return;
+              field.value = error.fix;
               setError(undefined);
-              onFind(error.fix);
-              if (isDesktop()) input.current.focus();
+              if (isDesktop()) field.focus();
+              find(field, error.fix);
             }}
           />
         </div>
