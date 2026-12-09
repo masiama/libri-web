@@ -10,6 +10,7 @@ export {
   Keyboard,
   Mail,
   Moon,
+  Plus,
   Search,
   Share,
   Sun,

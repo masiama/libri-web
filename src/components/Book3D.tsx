@@ -9,6 +9,7 @@ import {
   type SyntheticEvent,
 } from "react";
 
+import { OwnedBadge } from "#/components/OwnedBadge";
 import { getGetImageUrl } from "#/generated/api/endpoints";
 import type { BookDTO } from "#/generated/api/models";
 import { bookDims, type BookSizes } from "#/lib/book3d";
@@ -29,7 +30,9 @@ const SPINE_CLOSE_DELAY = 140;
 
 const clamp = (v: number, m: number) => Math.max(-m, Math.min(m, v));
 
-export const Book3D = ({ book: { isbn, title, authors } }: { book: BookDTO }) => {
+type Book3DProps = { book: BookDTO; owned?: boolean };
+
+export const Book3D = ({ book: { isbn, title, authors }, owned }: Book3DProps) => {
   const [failed, setFailed] = useState<{ spine?: boolean; back?: boolean }>({});
   const full = !failed.spine && !failed.back;
   const [sizes, setSizes] = useState<BookSizes>({});
@@ -253,6 +256,9 @@ export const Book3D = ({ book: { isbn, title, authors } }: { book: BookDTO }) =>
               </div>
             </div>
           </div>
+          {owned && (
+            <OwnedBadge className="-right-2.5 -bottom-2.5 size-10 in-data-[open=true]:hidden lg:size-12" />
+          )}
         </button>
       </div>
       {full && sizes.spine && sizes.back && (

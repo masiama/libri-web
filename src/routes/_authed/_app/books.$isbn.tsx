@@ -7,6 +7,7 @@ import { Barcode } from "#/components/Barcode";
 import { Book3D } from "#/components/Book3D";
 import { ConfusedDino, ReadingRex } from "#/components/Dino";
 import { ArrowUpRight, Check, ChevronLeft, CircleAlert, Share } from "#/components/icons";
+import { LibraryAction } from "#/components/LibraryAction";
 import { LoadFailed } from "#/components/LoadFailed";
 import { getGetImageUrl, useGetBookByIsbn } from "#/generated/api/endpoints";
 import { useBackClick } from "#/lib/back";
@@ -247,6 +248,7 @@ const BookDetail = () => {
     query: { retry: (count, err) => !isNotFound(err) && count < 3 },
   });
   const book = data?.book;
+  const owned = !!data?.owned;
   const retried = useRef(false);
   const focusAfterRetry = (el: HTMLElement | null) => {
     if (!el || !retried.current) return;
@@ -272,7 +274,7 @@ const BookDetail = () => {
           <div className={clsx(HERO_BAR, "h-4.5 w-[55%] max-md:hidden lg:hidden")} />
           <div className={clsx(HERO_BAR, "h-2.5 w-2/5 md:h-3 md:w-[35%] lg:h-3.5 lg:w-[30%]")} />
           <div className="mt-2 flex w-full gap-3 md:mt-0 md:w-auto lg:mt-2">
-            <div className={clsx(HERO_BAR, "h-13 w-full rounded-full md:w-55")} />
+            <div className={clsx(HERO_BAR, "h-13 w-full rounded-full md:w-56.5")} />
             <div className={clsx(HERO_BAR, "h-13 w-30 rounded-full max-lg:hidden")} />
           </div>
         </div>
@@ -313,7 +315,7 @@ const BookDetail = () => {
 
   return (
     <Hero
-      cover={<Book3D key={book.isbn} book={book} />}
+      cover={<Book3D key={book.isbn} book={book} owned={owned} />}
       details={
         <>
           <IsbnCard isbn={book.isbn} />
@@ -333,17 +335,13 @@ const BookDetail = () => {
           {book.authors.join(", ")}
         </p>
       )}
-      <div
-        className={clsx(
-          "mt-2.5 flex flex-wrap gap-3 max-md:self-stretch md:mt-1.5 lg:mt-2",
-          !book.url && "max-lg:hidden",
-        )}
-      >
+      <div className="mt-2.5 flex flex-wrap gap-3 max-md:self-stretch md:mt-1.5 lg:mt-2">
+        <LibraryAction key={book.isbn} book={book} owned={owned} />
         <a
           href={book.url}
           target="_blank"
           rel="noopener noreferrer"
-          className="lb-btn lb-btn--lg lb-btn--primary pr-5 pl-5.5 font-bold whitespace-nowrap max-md:w-full"
+          className="lb-btn lb-btn--lg bg-chrome text-primary-ink pr-5 pl-5.5 font-bold whitespace-nowrap shadow-md max-md:w-full"
         >
           Buy on {book.sourceName}
           <ArrowUpRight size={18} strokeWidth={2.4} aria-hidden />{" "}
