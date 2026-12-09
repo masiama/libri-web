@@ -173,7 +173,7 @@ const Scan = () => {
               <ul className="mt-0.5 flex w-full max-w-90 flex-col gap-2.5 text-left">
                 {MODE_HINTS.map(({ Icon, label, text }) => (
                   <li key={label} className="text-muted flex items-center gap-3 text-sm/[1.35]">
-                    <span className="bg-primary-soft text-primary-ink flex size-9 shrink-0 items-center justify-center rounded-[12px]">
+                    <span className="bg-primary-soft text-primary-ink flex size-9 shrink-0 items-center justify-center rounded-xl">
                       <Icon aria-hidden strokeWidth={2.4} className="size-4.5" />
                     </span>
                     <span>

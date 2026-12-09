@@ -147,7 +147,7 @@ const IsbnCard = ({ isbn }: { isbn: string }) => {
   };
 
   return (
-    <div className="lb-card flex min-h-16 items-center gap-3 rounded-lg py-2.5 pr-2.5 pl-5">
+    <div className="lb-card rounded-ui-lg flex min-h-16 items-center gap-3 py-2.5 pr-2.5 pl-5">
       <div className="min-w-0 flex-1">
         <div className="text-muted text-[0.8125rem]">ISBN</div>
         <div
@@ -263,7 +263,7 @@ const BookDetail = () => {
         cover={<div className={clsx("lb-skeleton aspect-[1/1.48]", COVER_WIDTH)} />}
         details={
           <>
-            <CardSkeleton className="h-16 rounded-lg" />
+            <CardSkeleton className="rounded-ui-lg h-16" />
             <CardSkeleton className="h-35 rounded-3xl" />
           </>
         }

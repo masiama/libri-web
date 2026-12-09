@@ -180,7 +180,7 @@ body {
 
 .lb-card {
   background: var(--surface);
-  border-radius: var(--radius-xl);
+  border-radius: var(--ui-radius-xl);
   box-shadow: var(--shadow-md);
   padding: 20px;
 }
@@ -424,7 +424,7 @@ body {
 }
 .lb-skeleton-text {
   height: 10px;
-  border-radius: var(--radius-xs);
+  border-radius: var(--ui-radius-xs);
   background: var(--surface-2);
 }
 
@@ -888,7 +888,7 @@ body {
   .lb-state {
     padding: 36px 28px;
     background: var(--surface);
-    border-radius: var(--radius-xl);
+    border-radius: var(--ui-radius-xl);
     box-shadow: var(--shadow-md);
   }
 }

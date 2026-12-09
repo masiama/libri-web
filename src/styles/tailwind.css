@@ -37,11 +37,11 @@
   --font-body: var(--font-body);
   --font-mono: var(--font-mono);
 
-  --radius-xs: var(--radius-xs);
-  --radius-sm: var(--radius-sm);
-  --radius-md: var(--radius-md);
-  --radius-lg: var(--radius-lg);
-  --radius-xl: var(--radius-xl);
+  --radius-ui-xs: var(--ui-radius-xs);
+  --radius-ui-sm: var(--ui-radius-sm);
+  --radius-ui-md: var(--ui-radius-md);
+  --radius-ui-lg: var(--ui-radius-lg);
+  --radius-ui-xl: var(--ui-radius-xl);
 
   --shadow-sm: var(--shadow-sm);
   --shadow-md: var(--shadow-md);

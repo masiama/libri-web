@@ -103,7 +103,7 @@ export const SearchField = ({
             shortcut && (
               <kbd
                 aria-hidden="true"
-                className="bg-surface-2 rounded-xs px-1.75 py-0.75 font-mono text-xs max-lg:hidden"
+                className="bg-surface-2 rounded-ui-xs px-1.75 py-0.75 font-mono text-xs max-lg:hidden"
               >
                 /
               </kbd>

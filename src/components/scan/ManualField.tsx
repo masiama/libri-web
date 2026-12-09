@@ -57,7 +57,7 @@ export const ManualField = ({ onFind, looking }: ManualFieldProps) => {
           ref={input}
           id="manual-code"
           className={clsx(
-            "lb-input lb-input--mono aria-invalid:border-danger h-13 rounded-md bg-(--scan-panel) pl-4 aria-invalid:border-2 md:h-13.5",
+            "lb-input lb-input--mono aria-invalid:border-danger h-13 rounded-ui-md bg-(--scan-panel) pl-4 aria-invalid:border-2 md:h-13.5",
             looking ? "pr-40" : "pr-17",
           )}
           inputMode="numeric"
@@ -76,7 +76,7 @@ export const ManualField = ({ onFind, looking }: ManualFieldProps) => {
           type="submit"
           aria-disabled={looking}
           className={clsx(
-            "lb-btn absolute top-1/2 right-1.5 min-h-(--tap) -translate-y-1/2 rounded-sm px-4 text-sm",
+            "lb-btn absolute top-1/2 right-1.5 min-h-(--tap) -translate-y-1/2 rounded-ui-sm px-4 text-sm",
             looking ? "text-muted bg-surface-2 gap-2 [&_output]:h-4.5" : "lb-btn--primary",
           )}
         >
@@ -105,7 +105,7 @@ export const ManualField = ({ onFind, looking }: ManualFieldProps) => {
           </p>
           <SuggestFix
             fix={error.fix}
-            className="rounded-[12px]"
+            className="rounded-xl"
             onUse={() => {
               const field = input.current;
               if (!field) return;
