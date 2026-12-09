@@ -36,30 +36,58 @@ export type AddState = {
 const BookRow = ({
   book,
   owned,
+  chevron,
+  linkRef,
+  onOpen,
   children,
-}: React.PropsWithChildren<{ book: BookDTO; owned: boolean }>) => (
+}: React.PropsWithChildren<{
+  book: BookDTO;
+  owned: boolean;
+  chevron?: boolean;
+  linkRef?: (el: HTMLAnchorElement | null) => void;
+  onOpen: () => void;
+}>) => (
   <div className="flex items-center gap-3.5">
-    <div className="relative w-13 shrink-0">
-      <Cover
-        isbn={book.isbn}
-        title={book.title}
-        authors={book.authors}
-        src={getGetImageUrl(book.isbn, { side: "front" })}
-        width={52}
-      />
-      {owned && <CoverBadge />}
-    </div>
-    <div className="min-w-0 flex-1">
-      <p className="line-clamp-2 text-[0.9375rem]/[1.3] font-semibold" lang={textLang(book.title)}>
-        {book.title}
-      </p>
-      <p
-        className="mt-0.5 truncate text-[0.8125rem]/[1.3] opacity-90"
-        lang={textLang(book.authors.join(" "))}
-      >
-        {formatAuthors(book.authors)}
-      </p>
-    </div>
+    <Link
+      ref={linkRef}
+      to="/books/$isbn"
+      params={{ isbn: book.isbn }}
+      className="flex min-w-0 flex-1 items-center gap-3.5"
+      onClick={onOpen}
+    >
+      <div className="relative w-13 shrink-0">
+        <Cover
+          isbn={book.isbn}
+          title={book.title}
+          authors={book.authors}
+          src={getGetImageUrl(book.isbn, { side: "front" })}
+          width={52}
+        />
+        {owned && <CoverBadge />}
+      </div>
+      <div className="min-w-0 flex-1">
+        <p
+          className="line-clamp-2 text-[0.9375rem]/[1.3] font-semibold"
+          lang={textLang(book.title)}
+        >
+          {book.title}
+        </p>
+        <p
+          className="mt-0.5 truncate text-[0.8125rem]/[1.3] opacity-90"
+          lang={textLang(book.authors.join(" "))}
+        >
+          {formatAuthors(book.authors)}
+        </p>
+      </div>
+      {chevron && (
+        <span
+          aria-hidden
+          className="flex size-11 shrink-0 items-center justify-center rounded-full bg-white/16"
+        >
+          <ChevronRight strokeWidth={2.4} className="size-4.5" />
+        </span>
+      )}
+    </Link>
     {children}
   </div>
 );
@@ -70,11 +98,13 @@ type ResultCardProps = {
   already: boolean;
   milestone?: number;
   add: AddState;
+  onOpen: () => void;
 };
 
-export const ResultCard = ({ book, owned, already, milestone, add }: ResultCardProps) => {
+export const ResultCard = ({ book, owned, already, milestone, add, onOpen }: ResultCardProps) => {
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const { added, adding, failed, wantsFocus, onFocused, onAdd } = add;
+  const linkable = owned || added;
   useEffect(() => {
     if (!reducedMotion) navigator.vibrate?.(30);
   }, [reducedMotion]);
@@ -99,7 +129,7 @@ export const ResultCard = ({ book, owned, already, milestone, add }: ResultCardP
           Couldn’t add this book
         </p>
         <p className="text-sm/[1.4]">Nothing was saved.</p>
-        <BookRow book={book} owned={false}>
+        <BookRow book={book} owned={false} onOpen={onOpen}>
           <button
             ref={focusWhenWanted(true)}
             type="button"
@@ -126,24 +156,26 @@ export const ResultCard = ({ book, owned, already, milestone, add }: ResultCardP
       )}
     >
       {milestone && !reducedMotion && (
-        <div className="lb-shelfo">
-          <span className="lb-shelfo__tag">{milestone} books. Nice shelf!</span>
-          <ShelfDino size={84} className="md:h-auto md:w-27.5" />
-        </div>
+        <>
+          <div className="lb-shelfo">
+            <span className="lb-shelfo__tag">{milestone} books. Nice shelf!</span>
+            <ShelfDino size={84} className="md:h-auto md:w-24" />
+          </div>
+          <div aria-hidden className="lb-confetti">
+            {CONFETTI_COLORS.map((color, i) => (
+              <span
+                key={i}
+                style={
+                  {
+                    "--angle": `${(i * 360) / CONFETTI_COLORS.length}deg`,
+                    "--color": color,
+                  } as React.CSSProperties
+                }
+              />
+            ))}
+          </div>
+        </>
       )}
-      <div aria-hidden className="lb-confetti">
-        {CONFETTI_COLORS.map((color, i) => (
-          <span
-            key={i}
-            style={
-              {
-                "--angle": `${(i * 360) / CONFETTI_COLORS.length}deg`,
-                "--color": color,
-              } as React.CSSProperties
-            }
-          />
-        ))}
-      </div>
       <p
         className={clsx(
           "font-display flex items-center gap-1.5 text-base/tight font-extrabold",
@@ -159,18 +191,14 @@ export const ResultCard = ({ book, owned, already, milestone, add }: ResultCardP
               : "You own this"
             : "Not in your library"}
       </p>
-      <BookRow book={book} owned={owned}>
-        {owned || added ? (
-          <Link
-            ref={focusWhenWanted(true)}
-            to="/books/$isbn"
-            params={{ isbn: book.isbn }}
-            aria-label={`Open ${book.title}`}
-            className="flex size-11 shrink-0 items-center justify-center rounded-full bg-white/16 hover:bg-white/24"
-          >
-            <ChevronRight aria-hidden strokeWidth={2.4} className="size-4.5" />
-          </Link>
-        ) : (
+      <BookRow
+        book={book}
+        owned={owned}
+        chevron={linkable}
+        linkRef={linkable ? focusWhenWanted(true) : undefined}
+        onOpen={onOpen}
+      >
+        {linkable ? null : (
           <button
             ref={focusWhenWanted(false)}
             type="button"

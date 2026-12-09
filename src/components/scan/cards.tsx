@@ -16,6 +16,7 @@ type LookupCardProps = {
   already: boolean;
   milestone?: number;
   add: AddState;
+  onOpen: () => void;
 };
 
 const CARD_BOX = "rounded-[20px] p-3.5 md:rounded-3xl md:p-4";
@@ -89,7 +90,15 @@ export const LookupFailed = ({ onRetry }: { onRetry: () => void }) => (
   </AlertCard>
 );
 
-export const LookupCard = ({ code, looking, result, already, milestone, add }: LookupCardProps) => {
+export const LookupCard = ({
+  code,
+  looking,
+  result,
+  already,
+  milestone,
+  add,
+  onOpen,
+}: LookupCardProps) => {
   if (looking) {
     return (
       <div className={clsx("flex flex-col gap-2.5 bg-(--scan-panel) p-4", CARD_SHELL)}>
@@ -109,6 +118,7 @@ export const LookupCard = ({ code, looking, result, already, milestone, add }: L
       already={already}
       milestone={milestone}
       add={add}
+      onOpen={onOpen}
     />
   ) : null;
 };

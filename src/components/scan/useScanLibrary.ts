@@ -1,8 +1,14 @@
 import { useQueryClient } from "@tanstack/react-query";
+import type { QueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 
-import { addMyBook, getGetBookByIsbnQueryKey, removeMyBook } from "#/generated/api/endpoints";
-import type { BookDTO } from "#/generated/api/models";
+import {
+  addMyBook,
+  getGetBookByIsbnQueryKey,
+  getListMyBooksQueryOptions,
+  removeMyBook,
+} from "#/generated/api/endpoints";
+import type { BookDTO, OwnedBookDTO } from "#/generated/api/models";
 import { createBusyTimer } from "#/lib/useBusySpinner";
 
 export type LibraryPhase =
@@ -28,10 +34,32 @@ const STEPS = {
   },
 } as const;
 
-export const useScanLibrary = () => {
+const libraryTotal = (queryClient: QueryClient) =>
+  queryClient
+    .query(getListMyBooksQueryOptions({ page: 0, size: 1 }))
+    .then((list) => list.page?.totalElements ?? 0)
+    .catch(() => 0);
+
+const resolvePhases = (initial: Record<string, LibraryPhase>, queryClient: QueryClient) => {
+  const resolved: Record<string, LibraryPhase> = {};
+  for (const [isbn, phase] of Object.entries(initial)) {
+    const owned = queryClient.getQueryData<OwnedBookDTO>(getGetBookByIsbnQueryKey(isbn))?.owned;
+    if (phase === "pending" || phase === "adding") {
+      if (owned) resolved[isbn] = "added";
+    } else if (phase === "undoPending" || phase === "undoing") {
+      resolved[isbn] = owned ? "added" : "removed";
+    } else {
+      resolved[isbn] = phase;
+    }
+  }
+  return resolved;
+};
+
+export const useScanLibrary = (initial: Record<string, LibraryPhase> = {}) => {
   const queryClient = useQueryClient();
-  const [phases, setPhases] = useState<Record<string, LibraryPhase>>({});
+  const [phases, setPhases] = useState(() => resolvePhases(initial, queryClient));
   const [cardPhases, setCardPhases] = useState<Record<number, CardPhase>>({});
+  const [milestones, setMilestones] = useState<Record<number, number>>({});
 
   const queue = useRef(new Map<string, Promise<void>>());
 
@@ -67,6 +95,11 @@ export const useScanLibrary = () => {
     }
     setPhase(saved ? step.done : step.failed);
     setCard(saved ? "added" : "failed");
+    if (saved && kind === "add" && scanId !== undefined) {
+      void libraryTotal(queryClient).then((total) => {
+        if (total && total % 10 === 0) setMilestones((all) => ({ ...all, [scanId]: total }));
+      });
+    }
   };
 
   const run = (kind: keyof typeof STEPS, book: BookDTO, code: string, scanId?: number) => {
@@ -80,6 +113,8 @@ export const useScanLibrary = () => {
     add: (book: BookDTO, code: string, scanId?: number) => run("add", book, code, scanId),
     undo: (book: BookDTO) => run("undo", book, book.isbn),
     phaseOf: (isbn: string) => phases[isbn],
+    phases,
+    milestoneOf: (scanId: number) => milestones[scanId],
     cardPhaseOf: (scanId: number) => cardPhases[scanId],
   };
 };

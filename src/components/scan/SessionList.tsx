@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import clsx from "clsx";
 
 import { Cover } from "#/components/Cover";
@@ -18,6 +19,7 @@ type RowProps = {
   phase?: LibraryPhase;
   onAdd: () => void;
   onUndo: () => void;
+  onOpen: () => void;
 };
 
 const STATUS: Record<LibraryPhase, { text: string; tone: string }> = {
@@ -49,7 +51,7 @@ const actionView = (phase?: LibraryPhase): ActionView => {
   return "add";
 };
 
-const SessionRow = ({ row: { book, owned }, phase, onAdd, onUndo }: RowProps) => {
+const SessionRow = ({ row: { book, owned }, phase, onAdd, onUndo, onOpen }: RowProps) => {
   const status = phase
     ? STATUS[phase]
     : { text: owned ? "In your library" : "Not in your library", tone: "" };
@@ -75,31 +77,40 @@ const SessionRow = ({ row: { book, owned }, phase, onAdd, onUndo }: RowProps) =>
         busy && "opacity-72",
       )}
     >
-      <div className="relative w-9 shrink-0 md:w-11">
-        <Cover
-          isbn={book.isbn}
-          title={book.title}
-          authors={book.authors}
-          src={getGetImageUrl(book.isbn, { side: "front" })}
-          width={36}
-          className="md:w-11"
-        />
-        {inLibrary && <CoverBadge />}
-      </div>
-      <div className="min-w-0 flex-1">
-        <p
-          className="truncate text-sm font-semibold md:text-[0.9375rem]"
-          lang={textLang(book.title)}
-        >
-          {book.title}
-        </p>
-        <p className="text-muted truncate text-xs md:text-[0.8125rem]">
-          <span className="md:max-lg:hidden" lang={textLang(book.authors.join(" "))}>
-            {formatAuthors(book.authors)} ·{" "}
-          </span>
-          <span className={status.tone}>{status.text}</span>
-        </p>
-      </div>
+      <Link
+        to="/books/$isbn"
+        params={{ isbn: book.isbn }}
+        className="flex min-w-0 flex-1 items-center gap-3"
+        onClick={onOpen}
+      >
+        <div className="relative w-9 shrink-0 md:w-11">
+          <Cover
+            isbn={book.isbn}
+            title={book.title}
+            authors={book.authors}
+            src={getGetImageUrl(book.isbn, { side: "front" })}
+            width={36}
+            className="md:w-11"
+          />
+          {inLibrary && <CoverBadge />}
+        </div>
+        <div className="min-w-0 flex-1">
+          <p
+            className="truncate text-sm font-semibold md:text-[0.9375rem]"
+            lang={textLang(book.title)}
+          >
+            {book.title}
+          </p>
+          <p className="text-muted truncate text-xs md:text-[0.8125rem]">
+            {book.authors.length > 0 && (
+              <span className="md:max-lg:hidden" lang={textLang(book.authors.join(" "))}>
+                {formatAuthors(book.authors)} ·{" "}
+              </span>
+            )}
+            <span className={status.tone}>{status.text}</span>
+          </p>
+        </div>
+      </Link>
       {!owned && (
         <button
           type="button"
@@ -142,6 +153,7 @@ type ListProps = {
   phaseOf: (isbn: string) => LibraryPhase | undefined;
   onAdd: (row: ScannedBook) => void;
   onUndo: (row: ScannedBook) => void;
+  onOpen: () => void;
 };
 
 const COUNT_LABEL: Record<ScanMode, string> = { check: "checked", add: "added" };
@@ -150,7 +162,7 @@ const EMPTY_TEXT: Record<ScanMode, string> = {
   add: "Nothing yet. Books you add will land here.",
 };
 
-export const SessionList = ({ rows, mode, phaseOf, onAdd, onUndo }: ListProps) => (
+export const SessionList = ({ rows, mode, phaseOf, onAdd, onUndo, onOpen }: ListProps) => (
   <section
     aria-labelledby="session-title"
     className="flex flex-1 flex-col gap-3 rounded-t-[28px] bg-(--scan-list) p-4 md:rounded-3xl md:p-4.5 lg:min-h-0"
@@ -173,6 +185,7 @@ export const SessionList = ({ rows, mode, phaseOf, onAdd, onUndo }: ListProps) =
             phase={phaseOf(row.book.isbn)}
             onAdd={() => onAdd(row)}
             onUndo={() => onUndo(row)}
+            onOpen={onOpen}
           />
         ))}
       </ul>

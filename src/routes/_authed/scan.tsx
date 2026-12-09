@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { Link, createFileRoute } from "@tanstack/react-router";
+import { Link, createFileRoute, useLocation } from "@tanstack/react-router";
 import { Scanner, useDevices } from "@yudiel/react-qr-scanner";
 import clsx from "clsx";
 import { useEffect, useRef, useState } from "react";
@@ -10,6 +10,7 @@ import { CameraNotice, NOTICE_TEXT } from "#/components/scan/CameraNotice";
 import { LookupCard, LookupFailed, NotInCatalogue, Unreadable } from "#/components/scan/cards";
 import { ManualField } from "#/components/scan/ManualField";
 import { ModeSwitch } from "#/components/scan/ModeSwitch";
+import { restoreScanSession, saveScanSession } from "#/components/scan/session";
 import { SessionList } from "#/components/scan/SessionList";
 import type { ScannedBook } from "#/components/scan/SessionList";
 import { useScanLibrary } from "#/components/scan/useScanLibrary";
@@ -48,7 +49,10 @@ const Scan = () => {
     saveScanMode(next);
   };
   const [scan, setScan] = useState<{ id: number; code: string; typed: boolean; mode: ScanMode }>();
-  const scanAdd = useScanLibrary();
+  const historyKey = useLocation({ select: (l) => l.state.__TSR_key });
+  const [restored] = useState(() => restoreScanSession(historyKey));
+  const scanAdd = useScanLibrary(restored?.phases);
+  const saveSession = () => saveScanSession({ historyKey, rows, phases: scanAdd.phases });
   const refocus = useRef(false);
   const queryClient = useQueryClient();
   const lastScanId = useRef(0);
@@ -67,7 +71,7 @@ const Scan = () => {
   const lookup = useGetBookByIsbn(code ?? "", {
     query: { enabled: !!code && !fix, retry: (count, err) => !isNotFound(err) && count < 1 },
   });
-  const [rows, setRows] = useState<ScannedBook[]>([]);
+  const [rows, setRows] = useState<ScannedBook[]>(restored?.rows ?? []);
   const [snapshot, setSnapshot] = useState<{ id: number; data: OwnedBookDTO }>();
   if (scan && lookup.data) {
     const { book, owned } = lookup.data;
@@ -207,6 +211,7 @@ const Scan = () => {
                   looking={looking}
                   result={result}
                   already={scan.mode === "add"}
+                  onOpen={saveSession}
                   add={{
                     added,
                     adding: phase === "adding",
@@ -220,7 +225,7 @@ const Scan = () => {
                       if (result) void scanAdd.add(result.book, scan.code, scan.id);
                     },
                   }}
-                  milestone={rows.length % 10 === 0 ? rows.length : undefined}
+                  milestone={scanAdd.milestoneOf(scan.id)}
                 />
               ))}
           </output>
@@ -267,6 +272,7 @@ const Scan = () => {
             phaseOf={scanAdd.phaseOf}
             onAdd={(row) => void scanAdd.add(row.book, row.book.isbn)}
             onUndo={(row) => void scanAdd.undo(row.book)}
+            onOpen={saveSession}
           />
         </aside>
       </div>
