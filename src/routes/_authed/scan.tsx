@@ -5,7 +5,7 @@ import clsx from "clsx";
 import { useEffect, useRef, useState } from "react";
 
 import { isNotFound } from "#/api/mutator";
-import { Camera, CameraOff, ChevronDown, SwitchCamera } from "#/components/icons";
+import { Camera, CameraOff, ChevronDown, Plus, Search, SwitchCamera } from "#/components/icons";
 import { CameraNotice, NOTICE_TEXT } from "#/components/scan/CameraNotice";
 import { LookupCard, LookupFailed, NotInCatalogue, Unreadable } from "#/components/scan/cards";
 import { ManualField } from "#/components/scan/ManualField";
@@ -38,6 +38,11 @@ const DoneLink = () => {
 };
 
 type CamState = "ask" | "on" | "blocked";
+
+const MODE_HINTS = [
+  { Icon: Search, label: "Check", text: "shows if a book is in your library." },
+  { Icon: Plus, label: "Add", text: "puts every scanned book in your library." },
+];
 
 const HINT = "text-muted absolute inset-x-0 text-center text-[0.8125rem] md:text-[0.9375rem]";
 
@@ -165,14 +170,25 @@ const Scan = () => {
             </label>
           )}
           {camera === "ask" && (
-            <CameraNotice icon={Camera} title="Let Libri use your camera">
-              <p className={clsx(NOTICE_TEXT, "md:max-w-90")}>
+            <CameraNotice icon={Camera} title="Let Libri use your camera" compact>
+              <p className={clsx(NOTICE_TEXT, "max-w-90")}>
                 It reads barcodes only while this screen is open. Nothing is recorded.
               </p>
-
+              <ul className="mt-0.5 flex w-full max-w-90 flex-col gap-2.5 text-left">
+                {MODE_HINTS.map(({ Icon, label, text }) => (
+                  <li key={label} className="text-muted flex items-center gap-3 text-sm/[1.35]">
+                    <span className="bg-primary-soft text-primary-ink flex size-9 shrink-0 items-center justify-center rounded-[12px]">
+                      <Icon aria-hidden strokeWidth={2.4} className="size-4.5" />
+                    </span>
+                    <span>
+                      <b className="text-ink font-bold">{label}</b> {text}
+                    </span>
+                  </li>
+                ))}
+              </ul>
               <button
                 type="button"
-                className="lb-btn lb-btn--primary mt-1 min-h-12.5 px-6.5 md:min-h-13 md:px-7"
+                className="lb-btn lb-btn--primary mt-1 min-h-13 px-7 font-bold"
                 onClick={() => setCamera("on")}
               >
                 Allow camera
@@ -181,7 +197,7 @@ const Scan = () => {
           )}
           {camera === "blocked" && (
             <CameraNotice icon={CameraOff} title="Camera is blocked" role="alert" danger>
-              <p className={clsx(NOTICE_TEXT, "md:max-w-100")}>
+              <p className={clsx(NOTICE_TEXT, "max-w-100")}>
                 Allow it in your browser’s site settings, then reload.{" "}
                 <span className="lg:hidden">Or type the ISBN below.</span>
                 <span className="hidden lg:inline">Or use the ISBN box.</span> A USB or Bluetooth
