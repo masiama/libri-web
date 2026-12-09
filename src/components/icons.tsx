@@ -15,6 +15,7 @@ export {
   Share,
   Sun,
   SwitchCamera,
+  TriangleAlert,
   X,
 } from "lucide-react";
 

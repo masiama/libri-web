@@ -11,6 +11,7 @@ import { ManualField } from "#/components/scan/ManualField";
 import { ModeSwitch } from "#/components/scan/ModeSwitch";
 import { SessionList } from "#/components/scan/SessionList";
 import type { ScannedBook } from "#/components/scan/SessionList";
+import { useScanAdd } from "#/components/scan/useScanAdd";
 import { useGetBookByIsbn } from "#/generated/api/endpoints";
 import { useBackClick } from "#/lib/back";
 import { suggestIsbnFix } from "#/lib/ean13";
@@ -45,6 +46,7 @@ const Scan = () => {
     saveScanMode(next);
   };
   const [scan, setScan] = useState<{ id: number; code: string; typed: boolean }>();
+  const scanAdd = useScanAdd();
   const scanCode = (code: string, typed = false) =>
     setScan((s) => ({ id: (s?.id ?? 0) + 1, code, typed }));
   const code = scan?.code;
@@ -60,8 +62,16 @@ const Scan = () => {
   const failed = lookup.isError && !notFound && !looking;
   const cardFix = scan?.typed ? null : fix;
   const result = scan && lookup.data;
-  const ownership = result && (result.owned ? "own" : "locked");
-  const reticle = looking ? "locked" : cardFix || failed ? "error" : notFound ? "warn" : ownership;
+  const added = !!scan && scanAdd.addedScan === scan.id;
+  const addFailed = !!scan && !!result && !result.owned && scanAdd.failed(scan.id);
+  const ownership = result && (result.owned && !added ? "own" : "locked");
+  const reticle = looking
+    ? "locked"
+    : cardFix || failed || addFailed
+      ? "error"
+      : notFound
+        ? "warn"
+        : ownership;
   const [camera, setCamera] = useState<CamState | undefined>(() =>
     navigator.permissions ? undefined : "ask",
   );
@@ -173,6 +183,12 @@ const Scan = () => {
                   code={code}
                   looking={looking}
                   result={lookup.data}
+                  add={{
+                    added,
+                    adding: scanAdd.adding(scan.id),
+                    failed: scanAdd.failed(scan.id),
+                    onAdd: () => result && scanAdd.add(result.book, scan.id, scan.code),
+                  }}
                   milestone={rows.length % 10 === 0 ? rows.length : undefined}
                 />
               ))}

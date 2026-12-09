@@ -5,9 +5,7 @@ import { Check, CircleAlert, Plus } from "#/components/icons";
 import { BarSpinner } from "#/components/Loaders";
 import { getGetBookByIsbnQueryKey, useAddMyBook, useRemoveMyBook } from "#/generated/api/endpoints";
 import type { BookDTO } from "#/generated/api/models";
-
-const SHOW_AFTER_MS = 300;
-const MIN_SHOWN_MS = 600;
+import { useBusySpinner } from "#/lib/useBusySpinner";
 
 type Props = { book: BookDTO; owned: boolean };
 
@@ -16,7 +14,7 @@ export const LibraryAction = ({ book, owned }: Props) => {
   const [announcement, setAnnouncement] = useState("");
   const button = useRef<HTMLButtonElement>(null);
   const refocus = useRef(false);
-  const spinnerSince = useRef(0);
+  const busy = useBusySpinner();
 
   useEffect(() => {
     if (!refocus.current) return;
@@ -24,40 +22,26 @@ export const LibraryAction = ({ book, owned }: Props) => {
     button.current?.focus();
   }, [owned]);
 
-  const keepSpinnerLongEnough = async () => {
-    const left = spinnerSince.current + MIN_SHOWN_MS - Date.now();
-    if (spinnerSince.current && left > 0) await new Promise((r) => setTimeout(r, left));
-  };
   const onSuccess = async (nowOwned: boolean) => {
-    await keepSpinnerLongEnough();
+    await busy.settle();
     refocus.current = true;
     queryClient.setQueryData(getGetBookByIsbnQueryKey(book.isbn), { book, owned: nowOwned });
     setAnnouncement(nowOwned ? "Added to your library" : "Removed from your library");
   };
   const add = useAddMyBook({
-    mutation: { onSuccess: () => onSuccess(true), onError: keepSpinnerLongEnough },
+    mutation: { onSuccess: () => onSuccess(true), onError: busy.settle },
   });
   const remove = useRemoveMyBook({
-    mutation: { onSuccess: () => onSuccess(false), onError: keepSpinnerLongEnough },
+    mutation: { onSuccess: () => onSuccess(false), onError: busy.settle },
   });
 
   const mutation = owned ? remove : add;
   const pending = mutation.isPending;
-  const [waited, setWaited] = useState(false);
-  const spinning = pending && waited;
-  useEffect(() => {
-    if (!pending) return;
-    const timer = setTimeout(() => {
-      spinnerSince.current = Date.now();
-      setWaited(true);
-    }, SHOW_AFTER_MS);
-    return () => clearTimeout(timer);
-  }, [pending]);
+  const spinning = pending && busy.shown;
 
   const run = () => {
     if (pending) return;
-    spinnerSince.current = 0;
-    setWaited(false);
+    busy.begin();
     setAnnouncement("");
     if (owned) remove.mutate({ isbn: book.isbn });
     else add.mutate({ code: book.isbn });
