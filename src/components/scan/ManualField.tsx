@@ -1,13 +1,20 @@
+import clsx from "clsx";
 import { useEffect, useRef, useState } from "react";
 
-import { Keyboard } from "#/components/icons";
+import { Keyboard, TriangleAlert } from "#/components/icons";
+import { BarSpinner } from "#/components/Loaders";
 import { suggestIsbnFix } from "#/lib/ean13";
 
-import { DidYouMean } from "./cards";
+import { SuggestFix } from "./cards";
 
 const isDesktop = () => matchMedia("(min-width: 68.75rem) and (pointer: fine)").matches;
 
-export const ManualField = ({ onFind }: { onFind: (code: string) => void }) => {
+type ManualFieldProps = {
+  onFind: (code: string) => void;
+  looking: boolean;
+};
+
+export const ManualField = ({ onFind, looking }: ManualFieldProps) => {
   const input = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<{ fix: string; n: number }>();
   const fix = error?.fix;
@@ -53,7 +60,10 @@ export const ManualField = ({ onFind }: { onFind: (code: string) => void }) => {
         <input
           ref={input}
           id="manual-code"
-          className="lb-input lb-input--mono aria-invalid:border-danger h-(--control-h-lg) rounded-md pr-17 pl-10 max-[359px]:pl-4 md:h-13.5 md:bg-(--scan-surface) md:pl-4 md:text-[1.0625rem] xl:h-14 xl:text-lg"
+          className={clsx(
+            "lb-input lb-input--mono aria-invalid:border-danger h-(--control-h-lg) rounded-md pl-10 aria-invalid:border-2 max-[359px]:pl-4 md:h-13.5 md:bg-(--scan-surface) md:pl-4 md:text-[1.0625rem] xl:h-14 xl:text-lg",
+            looking ? "pr-40" : "pr-17",
+          )}
           inputMode="numeric"
           autoComplete="off"
           spellCheck={false}
@@ -68,20 +78,47 @@ export const ManualField = ({ onFind }: { onFind: (code: string) => void }) => {
         />
         <button
           type="submit"
-          className="lb-btn lb-btn--primary absolute top-1/2 right-1.5 min-h-(--tap) -translate-y-1/2 rounded-sm px-3.5 text-sm md:px-4 md:text-[0.9375rem] xl:px-4.5"
+          aria-disabled={looking}
+          className={clsx(
+            "lb-btn absolute top-1/2 right-1.5 min-h-(--tap) -translate-y-1/2 rounded-sm px-3.5 text-sm md:px-4 md:text-[0.9375rem] xl:px-4.5",
+            looking ? "text-muted bg-surface-2 gap-2 [&_output]:h-4.5" : "lb-btn--primary",
+          )}
         >
-          Find
+          {looking ? (
+            <>
+              <BarSpinner label="Looking" />
+              Looking…
+            </>
+          ) : (
+            "Find"
+          )}
         </button>
       </div>
       {error && (
-        <p
+        <div
           key={error.n}
-          id="manual-code-error"
           role="alert"
-          className="text-danger-text m-0 pl-1 text-[0.8125rem] leading-[1.4] font-semibold md:pl-0"
+          className="bg-danger-soft text-danger-text flex flex-col gap-2.5 rounded-2xl p-3.5"
         >
-          Check digit doesn’t match. <DidYouMean fix={error.fix} />
-        </p>
+          <p
+            id="manual-code-error"
+            className="text-danger flex items-center gap-2 text-sm font-bold"
+          >
+            <TriangleAlert size={16} strokeWidth={2.2} aria-hidden />
+            Check digit doesn’t match
+          </p>
+          <SuggestFix
+            fix={error.fix}
+            className="rounded-[12px]"
+            onUse={() => {
+              if (!input.current) return;
+              input.current.value = "";
+              setError(undefined);
+              onFind(error.fix);
+              if (isDesktop()) input.current.focus();
+            }}
+          />
+        </div>
       )}
     </form>
   );

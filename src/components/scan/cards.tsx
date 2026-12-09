@@ -54,24 +54,37 @@ const AlertCard = ({ title, children }: React.PropsWithChildren<{ title: string 
   </div>
 );
 
-export const DidYouMean = ({ fix }: { fix: string }) => (
-  <>
-    Did you mean{" "}
-    <span className="font-mono">
-      …{fix.slice(9, 12)} {fix[12]}
-    </span>
-    ?
-  </>
+type SuggestFixProps = {
+  fix: string;
+  onUse: () => void;
+  className: string;
+};
+
+export const SuggestFix = ({ fix, onUse, className }: SuggestFixProps) => (
+  <div className={clsx("flex items-center gap-2.5 bg-black/28 py-2 pr-2 pl-3.5", className)}>
+    <div className="min-w-0 flex-1">
+      <p className="text-[0.8125rem] opacity-85">Did you mean</p>
+      <p className="mt-px font-mono text-[0.9375rem] font-medium tracking-[0.04em] whitespace-nowrap text-white">
+        {formatIsbn(fix)}
+      </p>
+    </div>
+    <button
+      type="button"
+      aria-label={`Use ${formatIsbn(fix)}`}
+      className="text-on-frog h-11 shrink-0 rounded-full bg-(--laser) px-4 text-[0.9375rem] font-bold"
+      onClick={onUse}
+    >
+      Use this
+    </button>
+  </div>
 );
 
-export const Unreadable = ({ fix }: { fix: string }) => (
+export const Unreadable = ({ fix, onUse }: { fix: string; onUse: () => void }) => (
   <AlertCard title="We can’t read this barcode">
     <p className={clsx(ALERT_TEXT, "mt-0.5 leading-[1.45]")}>
       It isn’t a valid book or store code. Try the barcode on the back cover.
     </p>
-    <p className={clsx(ALERT_TEXT, "mt-1")}>
-      <DidYouMean fix={fix} />
-    </p>
+    <SuggestFix fix={fix} onUse={onUse} className="mt-3 rounded-[14px] text-(--scan-danger-ink)" />
   </AlertCard>
 );
 

@@ -227,7 +227,13 @@ const Scan = () => {
           </output>
           <div role="alert" className={CARD}>
             {cardFix ? (
-              <Unreadable fix={cardFix} />
+              <Unreadable
+                fix={cardFix}
+                onUse={() => {
+                  refocus.current = true;
+                  scanCode(cardFix);
+                }}
+              />
             ) : (
               failed && <LookupFailed onRetry={() => void lookup.refetch()} />
             )}
@@ -257,6 +263,7 @@ const Scan = () => {
             </div>
           )}
           <ManualField
+            looking={!!scan?.typed && looking}
             onFind={(found) => {
               if (found === code && lookup.isError) void lookup.refetch();
               scanCode(found, true);
