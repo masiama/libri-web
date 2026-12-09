@@ -1,7 +1,10 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "plugins": ["typescript", "unicorn", "oxc", "react", "react-perf", "jsx-a11y", "import"],
-  "jsPlugins": ["eslint-plugin-react-you-might-not-need-an-effect"],
+  "jsPlugins": [
+    "eslint-plugin-react-you-might-not-need-an-effect",
+    "eslint-plugin-better-tailwindcss"
+  ],
   "categories": {
     "correctness": "error"
   },
@@ -14,7 +17,8 @@
     "react-you-might-not-need-an-effect/no-pass-live-state-to-parent": "warn",
     "react-you-might-not-need-an-effect/no-pass-data-to-parent": "warn",
     "react-you-might-not-need-an-effect/no-external-store-subscription": "warn",
-    "react-you-might-not-need-an-effect/no-initialize-state": "warn"
+    "react-you-might-not-need-an-effect/no-initialize-state": "warn",
+    "better-tailwindcss/no-conflicting-classes": "error"
   },
   "env": {
     "builtin": true,
@@ -23,5 +27,10 @@
   "options": {
     "typeAware": true,
     "typeCheck": true
+  },
+  "settings": {
+    "better-tailwindcss": {
+      "entryPoint": "src/styles.css"
+    }
   }
 }
