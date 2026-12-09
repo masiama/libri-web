@@ -16,6 +16,7 @@ export {
   Sun,
   SwitchCamera,
   TriangleAlert,
+  Undo2,
   X,
 } from "lucide-react";
 

@@ -12,8 +12,9 @@ import { ManualField } from "#/components/scan/ManualField";
 import { ModeSwitch } from "#/components/scan/ModeSwitch";
 import { SessionList } from "#/components/scan/SessionList";
 import type { ScannedBook } from "#/components/scan/SessionList";
-import { useScanAdd } from "#/components/scan/useScanAdd";
+import { useScanLibrary } from "#/components/scan/useScanLibrary";
 import { getGetBookByIsbnQueryOptions, useGetBookByIsbn } from "#/generated/api/endpoints";
+import type { OwnedBookDTO } from "#/generated/api/models";
 import { useBackClick } from "#/lib/back";
 import { suggestIsbnFix } from "#/lib/ean13";
 import { readScanMode, saveScanMode } from "#/lib/scanMode";
@@ -47,7 +48,7 @@ const Scan = () => {
     saveScanMode(next);
   };
   const [scan, setScan] = useState<{ id: number; code: string; typed: boolean; mode: ScanMode }>();
-  const scanAdd = useScanAdd();
+  const scanAdd = useScanLibrary();
   const refocus = useRef(false);
   const queryClient = useQueryClient();
   const lastScanId = useRef(0);
@@ -56,7 +57,7 @@ const Scan = () => {
     setScan({ id, code, typed, mode });
     if (mode === "add" && !suggestIsbnFix(code)) {
       queryClient.query(getGetBookByIsbnQueryOptions(code)).then(
-        (found) => (found.owned ? undefined : scanAdd.add(found.book, id, code)),
+        (found) => (found.owned ? undefined : scanAdd.add(found.book, code, id)),
         () => undefined,
       );
     }
@@ -67,15 +68,19 @@ const Scan = () => {
     query: { enabled: !!code && !fix, retry: (count, err) => !isNotFound(err) && count < 1 },
   });
   const [rows, setRows] = useState<ScannedBook[]>([]);
-  if (scan && lookup.data && rows[0]?.id !== scan.id)
-    setRows([{ id: scan.id, book: lookup.data.book }, ...rows]);
-  const phase = scan && scanAdd.phaseOf(scan.id);
-  const result = scan && lookup.data;
+  const [snapshot, setSnapshot] = useState<{ id: number; data: OwnedBookDTO }>();
+  if (scan && lookup.data) {
+    const { book, owned } = lookup.data;
+    if (snapshot?.id !== scan.id) setSnapshot({ id: scan.id, data: lookup.data });
+    if (!rows.some((row) => row.book.isbn === book.isbn)) setRows([{ book, owned }, ...rows]);
+  }
+  const phase = scan && scanAdd.cardPhaseOf(scan.id);
+  const result = snapshot?.id === scan?.id ? snapshot?.data : undefined;
   const autoAdd = scan?.mode === "add" && !!result && !result.owned;
   const looking =
     lookup.isLoading ||
     (lookup.isFetching && lookup.isError) ||
-    (autoAdd && phase !== "added" && phase !== "failed");
+    (autoAdd && (!phase || phase === "pending" || phase === "adding"));
   const notFound = isNotFound(lookup.error);
   const failed = lookup.isError && !notFound && !looking;
   const cardFix = scan?.typed ? null : fix;
@@ -200,7 +205,7 @@ const Scan = () => {
                   key={scan.id}
                   code={code}
                   looking={looking}
-                  result={lookup.data}
+                  result={result}
                   already={scan.mode === "add"}
                   add={{
                     added,
@@ -212,7 +217,7 @@ const Scan = () => {
                     },
                     onAdd: () => {
                       refocus.current = true;
-                      if (result) void scanAdd.add(result.book, scan.id, scan.code);
+                      if (result) void scanAdd.add(result.book, scan.code, scan.id);
                     },
                   }}
                   milestone={rows.length % 10 === 0 ? rows.length : undefined}
@@ -256,7 +261,12 @@ const Scan = () => {
               scanCode(found, true);
             }}
           />
-          <SessionList rows={rows} />
+          <SessionList
+            rows={rows}
+            phaseOf={scanAdd.phaseOf}
+            onAdd={(row) => void scanAdd.add(row.book, row.book.isbn)}
+            onUndo={(row) => void scanAdd.undo(row.book)}
+          />
         </aside>
       </div>
     </main>
