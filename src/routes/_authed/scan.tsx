@@ -59,7 +59,9 @@ const Scan = () => {
   const notFound = isNotFound(lookup.error);
   const failed = lookup.isError && !notFound && !looking;
   const cardFix = scan?.typed ? null : fix;
-  const reticle = looking ? "locked" : cardFix || failed ? "error" : notFound ? "warn" : undefined;
+  const result = scan && lookup.data;
+  const ownership = result && (result.owned ? "own" : "locked");
+  const reticle = looking ? "locked" : cardFix || failed ? "error" : notFound ? "warn" : ownership;
   const [camera, setCamera] = useState<CamState | undefined>(() =>
     navigator.permissions ? undefined : "ask",
   );
@@ -145,7 +147,7 @@ const Scan = () => {
             </CameraNotice>
           )}
           {live && (
-            <div aria-hidden className="lb-reticle max-md:top-[40%]" data-state={reticle}>
+            <div aria-hidden className="lb-reticle" data-state={reticle}>
               <span className="lb-reticle__corner" />
               <span className="lb-reticle__corner" />
               <span className="lb-reticle__corner" />
@@ -170,7 +172,7 @@ const Scan = () => {
                   key={scan.id}
                   code={code}
                   looking={looking}
-                  book={lookup.data?.book}
+                  result={lookup.data}
                   milestone={rows.length % 10 === 0 ? rows.length : undefined}
                 />
               ))}

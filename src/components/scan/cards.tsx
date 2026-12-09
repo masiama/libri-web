@@ -6,13 +6,19 @@ import { Cover } from "#/components/Cover";
 import { ConfusedDino, ShelfDino } from "#/components/Dino";
 import { ChevronRight, CircleAlert } from "#/components/icons";
 import { ScanSweep } from "#/components/Loaders";
+import { CoverBadge } from "#/components/scan/CoverBadge";
 import { getGetImageUrl } from "#/generated/api/endpoints";
-import type { BookDTO } from "#/generated/api/models";
+import type { BookDTO, OwnedBookDTO } from "#/generated/api/models";
 import { formatAuthors } from "#/lib/cover";
 import { formatIsbn } from "#/lib/isbn";
 import { textLang } from "#/lib/lang";
 
-type LookupCardProps = { code: string; looking: boolean; book?: BookDTO; milestone?: number };
+type LookupCardProps = {
+  code: string;
+  looking: boolean;
+  result?: OwnedBookDTO;
+  milestone?: number;
+};
 
 const CARD_BOX = "rounded-[20px] p-3.5 md:rounded-3xl md:p-4";
 
@@ -94,7 +100,13 @@ const CONFETTI_COLORS = [
   "var(--primary-soft)",
 ];
 
-const FoundCard = ({ book, milestone }: { book: BookDTO; milestone?: number }) => {
+type ResultCardProps = {
+  book: BookDTO;
+  owned: boolean;
+  milestone?: number;
+};
+
+const ResultCard = ({ book, owned, milestone }: ResultCardProps) => {
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   useEffect(() => {
@@ -102,7 +114,12 @@ const FoundCard = ({ book, milestone }: { book: BookDTO; milestone?: number }) =
   }, [reducedMotion]);
 
   return (
-    <div className="lb-found">
+    <div
+      className={clsx(
+        "lb-found flex flex-col gap-3 rounded-3xl p-4 text-white",
+        owned ? "bg-(--scan-own) [--badge-ring:var(--scan-own)]" : "bg-primary-soft",
+      )}
+    >
       {milestone && !reducedMotion && (
         <div className="lb-shelfo">
           <span className="lb-shelfo__tag">{milestone} books. Nice shelf!</span>
@@ -122,39 +139,55 @@ const FoundCard = ({ book, milestone }: { book: BookDTO; milestone?: number }) =
           />
         ))}
       </div>
-      <Cover
-        isbn={book.isbn}
-        title={book.title}
-        authors={book.authors}
-        src={getGetImageUrl(book.isbn, { side: "front" })}
-        width={56}
-        className="md:w-16"
-      />
-      <div className="min-w-0 flex-1">
-        <p className="lb-found__title md:text-[1.375rem]">Found!</p>
-        <p
-          className="line-clamp-2 text-[0.9375rem] font-bold md:text-base"
-          lang={textLang(book.title)}
-        >
-          {book.title}
-        </p>
-        <p className="truncate text-[0.8125rem] md:text-sm" lang={textLang(book.authors.join(" "))}>
-          {formatAuthors(book.authors)}
-        </p>
-      </div>
-      <Link
-        to="/books/$isbn"
-        params={{ isbn: book.isbn }}
-        aria-label={`Open ${book.title}`}
-        className="bg-on-primary/18 hover:bg-on-primary/28 flex size-(--tap) shrink-0 items-center justify-center rounded-full"
+      <p
+        className={clsx(
+          "font-display text-base/tight font-extrabold",
+          owned ? "text-(--found-accent)" : "text-primary-ink",
+        )}
       >
-        <ChevronRight aria-hidden className="size-4.5 stroke-[2.4] md:size-6 md:stroke-2" />
-      </Link>
+        {owned ? "You own this" : "Not in your library"}
+      </p>
+      <div className="flex items-center gap-3.5">
+        <div className="relative w-13 shrink-0">
+          <Cover
+            isbn={book.isbn}
+            title={book.title}
+            authors={book.authors}
+            src={getGetImageUrl(book.isbn, { side: "front" })}
+            width={52}
+          />
+          {owned && <CoverBadge />}
+        </div>
+        <div className="min-w-0 flex-1">
+          <p
+            className="line-clamp-2 text-[0.9375rem]/[1.3] font-semibold"
+            lang={textLang(book.title)}
+          >
+            {book.title}
+          </p>
+          <p
+            className="mt-0.5 truncate text-[0.8125rem]/[1.3] opacity-90"
+            lang={textLang(book.authors.join(" "))}
+          >
+            {formatAuthors(book.authors)}
+          </p>
+        </div>
+        {owned && (
+          <Link
+            to="/books/$isbn"
+            params={{ isbn: book.isbn }}
+            aria-label={`Open ${book.title}`}
+            className="flex size-11 shrink-0 items-center justify-center rounded-full bg-white/16 hover:bg-white/24"
+          >
+            <ChevronRight aria-hidden strokeWidth={2.4} className="size-4.5" />
+          </Link>
+        )}
+      </div>
     </div>
   );
 };
 
-export const LookupCard = ({ code, looking, book, milestone }: LookupCardProps) => {
+export const LookupCard = ({ code, looking, result, milestone }: LookupCardProps) => {
   if (looking) {
     return (
       <div className={clsx("flex flex-col gap-2.5 bg-(--scan-panel)", CARD_BOX)}>
@@ -167,5 +200,7 @@ export const LookupCard = ({ code, looking, book, milestone }: LookupCardProps) 
     );
   }
 
-  return book ? <FoundCard book={book} milestone={milestone} /> : null;
+  return result ? (
+    <ResultCard book={result.book} owned={result.owned} milestone={milestone} />
+  ) : null;
 };

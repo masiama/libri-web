@@ -48,6 +48,7 @@
   --scan-panel: #211b2d;
   --scan-list: #1e1829;
   --scan-row: #241d33;
+  --scan-own: #16301f;
   --found-accent: #a8e6b8;
   --panel-bg: var(--primary);
   --panel-text: var(--on-primary);
