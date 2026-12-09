@@ -9,6 +9,7 @@ import { getGetImageUrl } from "#/generated/api/endpoints";
 import type { BookDTO } from "#/generated/api/models";
 import { formatAuthors } from "#/lib/cover";
 import { textLang } from "#/lib/lang";
+import type { ScanMode } from "#/lib/scanMode";
 
 export type ScannedBook = { book: BookDTO; owned: boolean };
 
@@ -137,26 +138,30 @@ const SessionRow = ({ row: { book, owned }, phase, onAdd, onUndo }: RowProps) =>
 
 type ListProps = {
   rows: ScannedBook[];
+  mode: ScanMode;
   phaseOf: (isbn: string) => LibraryPhase | undefined;
   onAdd: (row: ScannedBook) => void;
   onUndo: (row: ScannedBook) => void;
 };
 
-export const SessionList = ({ rows, phaseOf, onAdd, onUndo }: ListProps) => (
+const COUNT_LABEL: Record<ScanMode, string> = { check: "checked", add: "added" };
+const EMPTY_TEXT: Record<ScanMode, string> = {
+  check: "Nothing yet. Books you check will land here.",
+  add: "Nothing yet. Books you add will land here.",
+};
+
+export const SessionList = ({ rows, mode, phaseOf, onAdd, onUndo }: ListProps) => (
   <section
     aria-labelledby="session-title"
-    className="flex flex-1 flex-col gap-2 rounded-t-3xl bg-(--scan-list) px-3 py-3.5 md:gap-2.5 md:rounded-3xl md:p-4.5 lg:min-h-0 lg:rounded-xl lg:p-5.5"
+    className="flex flex-1 flex-col gap-3 rounded-t-[28px] bg-(--scan-list) p-4 md:rounded-3xl md:p-4.5 lg:min-h-0"
   >
     <div className="flex items-center justify-between gap-2">
-      <h2
-        id="session-title"
-        className="font-display text-[0.8125rem] font-semibold md:text-[0.9375rem]"
-      >
+      <h2 id="session-title" className="font-display text-sm font-semibold md:text-base">
         This session
       </h2>
       <p className="lb-chip font-display h-8 min-w-9 justify-center px-3">
         {rows.length}
-        <span className="sr-only"> scanned</span>
+        <span className="sr-only"> {COUNT_LABEL[mode]}</span>
       </p>
     </div>
     {rows.length ? (
@@ -172,9 +177,7 @@ export const SessionList = ({ rows, phaseOf, onAdd, onUndo }: ListProps) => (
         ))}
       </ul>
     ) : (
-      <p className="text-muted text-[0.8125rem] md:text-sm">
-        Nothing yet. Your first book will land here.
-      </p>
+      <p className="text-muted px-1 py-1.5 text-[0.9375rem]/normal">{EMPTY_TEXT[mode]}</p>
     )}
   </section>
 );

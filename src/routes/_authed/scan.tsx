@@ -263,6 +263,7 @@ const Scan = () => {
           />
           <SessionList
             rows={rows}
+            mode={mode}
             phaseOf={scanAdd.phaseOf}
             onAdd={(row) => void scanAdd.add(row.book, row.book.isbn)}
             onUndo={(row) => void scanAdd.undo(row.book)}
