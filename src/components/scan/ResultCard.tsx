@@ -164,26 +164,26 @@ export const ResultCard = ({ book, owned, already, milestone, add, onOpen }: Res
             : "bg-primary-soft [--badge-ring:var(--primary-soft)]",
       )}
     >
+      {milestone && (
+        <div className="lb-shelfo">
+          <span className="lb-shelfo__tag">{milestone} books. Nice shelf!</span>
+          <ShelfDino size={84} className="md:h-auto md:w-24" />
+        </div>
+      )}
       {milestone && !reducedMotion && (
-        <>
-          <div className="lb-shelfo">
-            <span className="lb-shelfo__tag">{milestone} books. Nice shelf!</span>
-            <ShelfDino size={84} className="md:h-auto md:w-24" />
-          </div>
-          <div aria-hidden className="lb-confetti">
-            {CONFETTI_COLORS.map((color, i) => (
-              <span
-                key={i}
-                style={
-                  {
-                    "--angle": `${(i * 360) / CONFETTI_COLORS.length}deg`,
-                    "--color": color,
-                  } as React.CSSProperties
-                }
-              />
-            ))}
-          </div>
-        </>
+        <div aria-hidden className="lb-confetti">
+          {CONFETTI_COLORS.map((color, i) => (
+            <span
+              key={i}
+              style={
+                {
+                  "--angle": `${(i * 360) / CONFETTI_COLORS.length}deg`,
+                  "--color": color,
+                } as React.CSSProperties
+              }
+            />
+          ))}
+        </div>
       )}
       <p
         className={clsx(

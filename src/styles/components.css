@@ -1062,6 +1062,14 @@ body {
   .lb-barspin span {
     animation: none;
   }
+  .lb-shelfo {
+    animation: lb-shelfo-still 3s step-end forwards !important;
+  }
+}
+@keyframes lb-shelfo-still {
+  to {
+    opacity: 0;
+  }
 }
 
 .lb-otp {
