@@ -44,8 +44,6 @@ const MODE_HINTS = [
   { Icon: Plus, label: "Add", text: "puts every scanned book in your library." },
 ];
 
-const HINT = "text-muted absolute inset-x-0 text-center text-[0.8125rem] md:text-[0.9375rem]";
-
 const CARD = "absolute inset-x-3 bottom-3 md:right-auto md:bottom-6 md:left-6 md:w-110";
 
 const retryLookup = (count: number, err: unknown) => !isNotFound(err) && count < 1;
@@ -135,8 +133,6 @@ const Scan = () => {
       .catch(() => setCamera("ask"));
   }, []);
 
-  const hint = (text: string) => (!live ? "" : looking ? "Got it" : reticle ? "" : text);
-
   return (
     <main className="lb-scan flex flex-col lg:h-dvh">
       <header className="flex h-15 shrink-0 items-center gap-3 border-b border-(--scan-row) px-4 md:h-18 md:px-7 xl:h-19 xl:px-10">
@@ -145,7 +141,7 @@ const Scan = () => {
         <DoneLink />
       </header>
       <div className="flex min-h-0 flex-1 flex-col gap-3 pt-3 md:gap-5 md:px-7 md:pt-5 md:pb-7 lg:flex-row xl:gap-8 xl:px-10 xl:py-8">
-        <div className="lb-camera mx-3 h-95 shrink-0 md:mx-0 md:h-150 lg:h-auto lg:min-w-0 lg:flex-1">
+        <div className="lb-camera mx-4 h-87.5 shrink-0 md:mx-0 md:h-150 lg:h-auto lg:min-w-0 lg:flex-1">
           {live && (
             <Scanner
               onScan={(detected) => void (detected[0] && scanCode(detected[0].rawValue))}
@@ -157,10 +153,10 @@ const Scan = () => {
             />
           )}
           {live && cameras.length > 1 && (
-            <label className="lb-btn lb-btn--icon has-focus-visible:outline-focus absolute top-3 right-3 bg-(--scan-row) has-focus-visible:outline-3 has-focus-visible:outline-offset-2 md:top-4 md:right-4 lg:hidden">
-              <SwitchCamera aria-hidden className="size-5 md:size-6" />
+            <label className="lb-btn lb-btn--icon has-focus-visible:outline-focus absolute top-3 right-3 bg-(--scan-row)/90 has-focus-visible:outline-3 has-focus-visible:outline-offset-2">
+              <SwitchCamera aria-hidden strokeWidth={2.2} className="size-5" />
               <select
-                aria-label="Camera"
+                aria-label="Switch camera"
                 className="absolute inset-0 size-full rounded-full opacity-0"
                 value={deviceId || cameras[0].deviceId}
                 onChange={(e) => setDeviceId(e.target.value)}
@@ -206,7 +202,14 @@ const Scan = () => {
             </CameraNotice>
           )}
           {live && (
-            <div aria-hidden className="lb-reticle" data-state={reticle}>
+            <div
+              aria-hidden
+              className="lb-reticle"
+              data-state={reticle}
+              data-card={
+                cardFix ? "fix" : scan && scanAdd.milestoneOf(scan.id) ? "milestone" : undefined
+              }
+            >
               <span className="lb-reticle__corner" />
               <span className="lb-reticle__corner" />
               <span className="lb-reticle__corner" />
@@ -214,11 +217,8 @@ const Scan = () => {
               {!reticle && <span className="lb-reticle__laser" />}
             </div>
           )}
-          <p className={clsx(HINT, "top-4 md:hidden")}>
-            {hint("Point at the barcode on the back")}
-          </p>
-          <p className={clsx(HINT, "top-5 max-md:hidden xl:top-[70%]")}>
-            {hint("Hold the back cover inside the frame")}
+          <p className="text-muted absolute top-6 right-16 left-4 text-center text-[0.8125rem] md:inset-x-14 md:top-5.5 md:text-[0.9375rem]">
+            {live && !reticle && "Hold the back cover inside the frame"}
           </p>
           <output className={CARD}>
             {code &&
@@ -274,35 +274,37 @@ const Scan = () => {
           </div>
         </div>
         <aside className="flex flex-1 flex-col gap-3 md:gap-4 lg:min-h-0 lg:w-95 lg:flex-none xl:w-110 xl:gap-5">
-          {cameras.length > 1 && (
-            <div className="lb-field gap-2.5 rounded-xl bg-(--scan-panel) p-5.5 max-lg:hidden">
-              <label htmlFor="camera-select" className="lb-field__label font-display">
-                Camera
-              </label>
-              <div className="relative">
-                <select
-                  id="camera-select"
-                  className="lb-input h-14 appearance-none rounded-[14px] bg-(--scan-surface) pr-11 text-lg"
-                  value={deviceId || cameras[0].deviceId}
-                  onChange={(e) => setDeviceId(e.target.value)}
-                >
-                  {cameraOptions}
-                </select>
-                <ChevronDown
-                  size={20}
-                  aria-hidden
-                  className="text-muted pointer-events-none absolute top-1/2 right-4 -translate-y-1/2"
-                />
+          <div className="flex flex-col gap-2.5 max-md:mx-4 md:rounded-3xl md:bg-(--scan-list) md:p-4.5">
+            {cameras.length > 1 && (
+              <div className="lb-field max-xl:hidden">
+                <label htmlFor="camera-select" className="lb-field__label">
+                  Camera
+                </label>
+                <div className="relative">
+                  <select
+                    id="camera-select"
+                    className="lb-input h-12 appearance-none rounded-[14px] bg-(--scan-panel) pr-11 pl-3.5 text-[0.9375rem]"
+                    value={deviceId || cameras[0].deviceId}
+                    onChange={(e) => setDeviceId(e.target.value)}
+                  >
+                    {cameraOptions}
+                  </select>
+                  <ChevronDown
+                    size={16}
+                    aria-hidden
+                    className="pointer-events-none absolute top-1/2 right-3.5 -translate-y-1/2"
+                  />
+                </div>
               </div>
-            </div>
-          )}
-          <ManualField
-            looking={!!scan?.typed && looking}
-            onFind={(found) => {
-              if (found === code && lookup.isError) void lookup.refetch();
-              return scanCode(found, true);
-            }}
-          />
+            )}
+            <ManualField
+              looking={!!scan?.typed && looking}
+              onFind={(found) => {
+                if (found === code && lookup.isError) void lookup.refetch();
+                return scanCode(found, true);
+              }}
+            />
+          </div>
           <SessionList
             rows={rows}
             mode={mode}

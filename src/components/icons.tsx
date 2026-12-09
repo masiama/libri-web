@@ -7,7 +7,6 @@ export {
   ChevronLeft,
   ChevronRight,
   CircleAlert,
-  Keyboard,
   Mail,
   Moon,
   Plus,

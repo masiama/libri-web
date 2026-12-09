@@ -705,6 +705,15 @@ body {
   .lb-reticle[data-state="error"] {
     top: 24%;
   }
+  .lb-reticle[data-card="fix"] {
+    width: 220px;
+    height: 100px;
+    --corner: 30px;
+    --corner-radius: 19px;
+  }
+  .lb-reticle[data-card="milestone"] {
+    top: 24%;
+  }
 }
 @media (min-width: 768px) {
   .lb-reticle {
