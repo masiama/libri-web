@@ -441,8 +441,8 @@ body {
 }
 .lb-sweep {
   position: relative;
-  height: 28px;
-  border-radius: 8px;
+  height: 24px;
+  border-radius: 6px;
   overflow: hidden;
   color: var(--line);
 }
@@ -452,9 +452,9 @@ body {
   bottom: 0;
   width: 3px;
   border-radius: 2px;
-  background: var(--laser);
-  box-shadow: 0 0 12px 3px var(--laser-glow);
-  animation: lb-sweep-x 1.6s ease-in-out infinite;
+  background: var(--frog);
+  box-shadow: 0 0 10px 2px rgb(90 217 122 / 0.6);
+  animation: lb-sweep-x 1.4s ease-in-out infinite;
 }
 @keyframes lb-sweep-x {
   0%,

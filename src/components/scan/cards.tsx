@@ -22,15 +22,19 @@ type LookupCardProps = {
 
 const CARD_BOX = "rounded-[20px] p-3.5 md:rounded-3xl md:p-4";
 
+const CARD_SHELL = "rounded-3xl shadow-[0_16px_40px_rgba(0,0,0,0.45)]";
+
 export const NotInCatalogue = ({ code }: { code: string }) => (
-  <div className={clsx("flex items-center gap-3 bg-(--scan-panel) md:gap-3.5", CARD_BOX)}>
-    <ConfusedDino size={56} question={false} className="md:h-auto md:w-16" />
-    <div className="min-w-0 flex-1">
-      <p className="text-[0.9375rem] font-bold md:text-base">Not in our catalogue</p>
-      <p className="text-muted text-[0.8125rem] leading-[1.45] md:text-sm">
+  <div className={clsx("bg-primary-soft flex items-start gap-4 p-5 text-white", CARD_SHELL)}>
+    <ConfusedDino size={56} question={false} className="shrink-0" />
+    <div className="flex min-w-0 flex-1 flex-col gap-2.5">
+      <p className="font-display text-primary-ink text-base/[1.3] font-extrabold">
+        Not in our catalogue
+      </p>
+      <p className="text-ink text-[0.9375rem]/normal">
         We don’t have this book yet. Try another, or search by title.
       </p>
-      <p className="text-muted/70 mt-0.5 font-mono text-xs md:text-[0.8125rem]">
+      <p className="text-ink mt-1 self-start rounded-full bg-black/26 px-3 py-1.5 font-mono text-sm font-medium">
         {formatIsbn(code)}
       </p>
     </div>
@@ -116,7 +120,8 @@ const ResultCard = ({ book, owned, milestone }: ResultCardProps) => {
   return (
     <div
       className={clsx(
-        "lb-found flex flex-col gap-3 rounded-3xl p-4 text-white",
+        "lb-found flex flex-col gap-3 p-4 text-white",
+        CARD_SHELL,
         owned ? "bg-(--scan-own) [--badge-ring:var(--scan-own)]" : "bg-primary-soft",
       )}
     >
@@ -190,8 +195,8 @@ const ResultCard = ({ book, owned, milestone }: ResultCardProps) => {
 export const LookupCard = ({ code, looking, result, milestone }: LookupCardProps) => {
   if (looking) {
     return (
-      <div className={clsx("flex flex-col gap-2.5 bg-(--scan-panel)", CARD_BOX)}>
-        <p className="flex justify-between gap-3 text-sm">
+      <div className={clsx("flex flex-col gap-2.5 bg-(--scan-panel) p-4", CARD_SHELL)}>
+        <p className="flex justify-between gap-2 text-[0.9375rem]">
           <span className="font-semibold">Looking it up…</span>
           <span className="text-muted font-mono">{formatIsbn(code)}</span>
         </p>
