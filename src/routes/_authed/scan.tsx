@@ -1,7 +1,8 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { Scanner, useDevices } from "@yudiel/react-qr-scanner";
 import clsx from "clsx";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { isNotFound } from "#/api/mutator";
 import { Camera, CameraOff, ChevronDown, SwitchCamera } from "#/components/icons";
@@ -12,7 +13,7 @@ import { ModeSwitch } from "#/components/scan/ModeSwitch";
 import { SessionList } from "#/components/scan/SessionList";
 import type { ScannedBook } from "#/components/scan/SessionList";
 import { useScanAdd } from "#/components/scan/useScanAdd";
-import { useGetBookByIsbn } from "#/generated/api/endpoints";
+import { getGetBookByIsbnQueryOptions, useGetBookByIsbn } from "#/generated/api/endpoints";
 import { useBackClick } from "#/lib/back";
 import { suggestIsbnFix } from "#/lib/ean13";
 import { readScanMode, saveScanMode } from "#/lib/scanMode";
@@ -45,10 +46,21 @@ const Scan = () => {
     setMode(next);
     saveScanMode(next);
   };
-  const [scan, setScan] = useState<{ id: number; code: string; typed: boolean }>();
+  const [scan, setScan] = useState<{ id: number; code: string; typed: boolean; mode: ScanMode }>();
   const scanAdd = useScanAdd();
-  const scanCode = (code: string, typed = false) =>
-    setScan((s) => ({ id: (s?.id ?? 0) + 1, code, typed }));
+  const refocus = useRef(false);
+  const queryClient = useQueryClient();
+  const lastScanId = useRef(0);
+  const scanCode = (code: string, typed = false) => {
+    const id = ++lastScanId.current;
+    setScan({ id, code, typed, mode });
+    if (mode === "add" && !suggestIsbnFix(code)) {
+      queryClient.query(getGetBookByIsbnQueryOptions(code)).then(
+        (found) => (found.owned ? undefined : scanAdd.add(found.book, id, code)),
+        () => undefined,
+      );
+    }
+  };
   const code = scan?.code;
   const fix = code ? suggestIsbnFix(code) : null;
   const lookup = useGetBookByIsbn(code ?? "", {
@@ -57,13 +69,18 @@ const Scan = () => {
   const [rows, setRows] = useState<ScannedBook[]>([]);
   if (scan && lookup.data && rows[0]?.id !== scan.id)
     setRows([{ id: scan.id, book: lookup.data.book }, ...rows]);
-  const looking = lookup.isLoading || (lookup.isFetching && lookup.isError);
+  const phase = scan && scanAdd.phaseOf(scan.id);
+  const result = scan && lookup.data;
+  const autoAdd = scan?.mode === "add" && !!result && !result.owned;
+  const looking =
+    lookup.isLoading ||
+    (lookup.isFetching && lookup.isError) ||
+    (autoAdd && phase !== "added" && phase !== "failed");
   const notFound = isNotFound(lookup.error);
   const failed = lookup.isError && !notFound && !looking;
   const cardFix = scan?.typed ? null : fix;
-  const result = scan && lookup.data;
-  const added = !!scan && scanAdd.addedScan === scan.id;
-  const addFailed = !!scan && !!result && !result.owned && scanAdd.failed(scan.id);
+  const added = phase === "added";
+  const addFailed = phase === "failed" && !!result && !result.owned;
   const ownership = result && (result.owned && !added ? "own" : "locked");
   const reticle = looking
     ? "locked"
@@ -72,6 +89,7 @@ const Scan = () => {
       : notFound
         ? "warn"
         : ownership;
+
   const [camera, setCamera] = useState<CamState | undefined>(() =>
     navigator.permissions ? undefined : "ask",
   );
@@ -183,11 +201,19 @@ const Scan = () => {
                   code={code}
                   looking={looking}
                   result={lookup.data}
+                  already={scan.mode === "add"}
                   add={{
                     added,
-                    adding: scanAdd.adding(scan.id),
-                    failed: scanAdd.failed(scan.id),
-                    onAdd: () => result && scanAdd.add(result.book, scan.id, scan.code),
+                    adding: phase === "adding",
+                    failed: phase === "failed",
+                    wantsFocus: () => refocus.current,
+                    onFocused: () => {
+                      refocus.current = false;
+                    },
+                    onAdd: () => {
+                      refocus.current = true;
+                      if (result) void scanAdd.add(result.book, scan.id, scan.code);
+                    },
                   }}
                   milestone={rows.length % 10 === 0 ? rows.length : undefined}
                 />

@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import clsx from "clsx";
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
 
 import { Cover } from "#/components/Cover";
 import { ShelfDino } from "#/components/Dino";
@@ -24,7 +24,14 @@ const CONFETTI_COLORS = [
   "var(--primary-soft)",
 ];
 
-export type AddState = { added: boolean; adding: boolean; failed: boolean; onAdd: () => void };
+export type AddState = {
+  added: boolean;
+  adding: boolean;
+  failed: boolean;
+  wantsFocus: () => boolean;
+  onFocused: () => void;
+  onAdd: () => void;
+};
 
 const BookRow = ({
   book,
@@ -60,32 +67,22 @@ const BookRow = ({
 type ResultCardProps = {
   book: BookDTO;
   owned: boolean;
+  already: boolean;
   milestone?: number;
   add: AddState;
 };
 
-export const ResultCard = ({ book, owned, milestone, add }: ResultCardProps) => {
+export const ResultCard = ({ book, owned, already, milestone, add }: ResultCardProps) => {
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const { added, adding, failed, onAdd } = add;
-  const refocus = useRef(false);
-  const openLink = useRef<HTMLAnchorElement>(null);
-  const retryButton = useRef<HTMLButtonElement>(null);
-  const addButton = useRef<HTMLButtonElement>(null);
-
+  const { added, adding, failed, wantsFocus, onFocused, onAdd } = add;
   useEffect(() => {
     if (!reducedMotion) navigator.vibrate?.(30);
   }, [reducedMotion]);
 
-  useEffect(() => {
-    if (!refocus.current) return;
-    const replacement = openLink.current ?? retryButton.current;
-    if (replacement) refocus.current = false;
-    (replacement ?? addButton.current)?.focus();
-  }, [added, failed]);
-
-  const addBook = () => {
-    refocus.current = true;
-    onAdd();
+  const focusWhenWanted = (consume: boolean) => (el: HTMLElement | null) => {
+    if (!el || !wantsFocus()) return;
+    if (consume) onFocused();
+    el.focus();
   };
 
   if (failed && !owned) {
@@ -104,10 +101,10 @@ export const ResultCard = ({ book, owned, milestone, add }: ResultCardProps) => 
         <p className="text-sm/[1.4]">Nothing was saved.</p>
         <BookRow book={book} owned={false}>
           <button
-            ref={retryButton}
+            ref={focusWhenWanted(true)}
             type="button"
             className="text-danger-soft h-11 shrink-0 rounded-full bg-white px-4.5 text-[0.9375rem] font-bold"
-            onClick={addBook}
+            onClick={onAdd}
           >
             Try again
           </button>
@@ -123,9 +120,9 @@ export const ResultCard = ({ book, owned, milestone, add }: ResultCardProps) => 
         CARD_SHELL,
         added
           ? "bg-primary [--badge-ring:var(--primary)]"
-          : owned
+          : owned && !already
             ? "bg-(--scan-own) [--badge-ring:var(--scan-own)]"
-            : "bg-primary-soft",
+            : "bg-primary-soft [--badge-ring:var(--primary-soft)]",
       )}
     >
       {milestone && !reducedMotion && (
@@ -150,16 +147,22 @@ export const ResultCard = ({ book, owned, milestone, add }: ResultCardProps) => 
       <p
         className={clsx(
           "font-display flex items-center gap-1.5 text-base/tight font-extrabold",
-          added ? "text-white" : owned ? "text-(--found-accent)" : "text-primary-ink",
+          added ? "text-white" : owned && !already ? "text-(--found-accent)" : "text-primary-ink",
         )}
       >
         {added && <Check aria-hidden strokeWidth={3} className="size-4.5" />}
-        {added ? "Added" : owned ? "You own this" : "Not in your library"}
+        {added
+          ? "Added"
+          : owned
+            ? already
+              ? "Already in your library"
+              : "You own this"
+            : "Not in your library"}
       </p>
       <BookRow book={book} owned={owned}>
         {owned || added ? (
           <Link
-            ref={openLink}
+            ref={focusWhenWanted(true)}
             to="/books/$isbn"
             params={{ isbn: book.isbn }}
             aria-label={`Open ${book.title}`}
@@ -169,7 +172,7 @@ export const ResultCard = ({ book, owned, milestone, add }: ResultCardProps) => 
           </Link>
         ) : (
           <button
-            ref={addButton}
+            ref={focusWhenWanted(false)}
             type="button"
             aria-disabled={adding}
             className={clsx(
@@ -178,7 +181,7 @@ export const ResultCard = ({ book, owned, milestone, add }: ResultCardProps) => 
                 ? "text-muted gap-2 bg-surface-2 font-semibold [&_output]:h-5"
                 : "text-on-frog bg-(--laser) gap-1.5 font-bold",
             )}
-            onClick={addBook}
+            onClick={onAdd}
           >
             {adding ? (
               <>

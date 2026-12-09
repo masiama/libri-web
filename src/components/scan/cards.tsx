@@ -13,6 +13,7 @@ type LookupCardProps = {
   code: string;
   looking: boolean;
   result?: OwnedBookDTO;
+  already: boolean;
   milestone?: number;
   add: AddState;
 };
@@ -88,7 +89,7 @@ export const LookupFailed = ({ onRetry }: { onRetry: () => void }) => (
   </AlertCard>
 );
 
-export const LookupCard = ({ code, looking, result, milestone, add }: LookupCardProps) => {
+export const LookupCard = ({ code, looking, result, already, milestone, add }: LookupCardProps) => {
   if (looking) {
     return (
       <div className={clsx("flex flex-col gap-2.5 bg-(--scan-panel) p-4", CARD_SHELL)}>
@@ -102,6 +103,12 @@ export const LookupCard = ({ code, looking, result, milestone, add }: LookupCard
   }
 
   return result ? (
-    <ResultCard book={result.book} owned={result.owned} milestone={milestone} add={add} />
+    <ResultCard
+      book={result.book}
+      owned={result.owned}
+      already={already}
+      milestone={milestone}
+      add={add}
+    />
   ) : null;
 };
