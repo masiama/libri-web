@@ -13,10 +13,16 @@ export const DinoBody = ({ strokeWidth }: { strokeWidth: number }) => (
   </>
 );
 
-export const Logo = ({ className }: { className?: string }) => (
+export const Logo = ({
+  strokeWidth = 34,
+  className,
+}: {
+  strokeWidth?: number;
+  className?: string;
+}) => (
   <svg viewBox="-20 -40 460 440" aria-hidden="true" className={clsx("text-logo", className)}>
-    <DinoBody strokeWidth={34} />
-    <path stroke="currentColor" strokeWidth="34" d="M300 135h120" />
+    <DinoBody strokeWidth={strokeWidth} />
+    <path stroke="currentColor" strokeWidth={strokeWidth} d="M300 135h120" />
     <circle cx="345" cy="70" r="18" className="fill-ink" />
   </svg>
 );

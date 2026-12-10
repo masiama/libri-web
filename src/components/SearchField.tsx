@@ -42,7 +42,7 @@ export const SearchField = ({
     const next = value.trim();
     if (next === q) return;
     setSentQuery(next);
-    void navigate({ to: "/", search: { page: 1, q: next }, replace: onLibrary });
+    void navigate({ to: "/", search: { page: 1, q: next, sort: "newest" }, replace: onLibrary });
   };
 
   useEffect(() => () => window.clearTimeout(timer.current), []);

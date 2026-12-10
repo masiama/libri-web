@@ -28,7 +28,7 @@ const DoneLink = () => {
   return (
     <Link
       to="/"
-      search={{ page: 1, q: "" }}
+      search={{ page: 1, q: "", sort: "newest" }}
       className="lb-btn font-display text-primary-ink bg-primary-soft ml-auto h-11 min-h-0 px-4.5 text-[0.8125rem] font-semibold md:text-sm"
       onClick={onBack}
     >

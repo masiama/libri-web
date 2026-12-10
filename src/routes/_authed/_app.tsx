@@ -10,7 +10,7 @@ const AppLayout = () => (
     <header className="lb-header lg:px-column">
       <Link
         to="/"
-        search={{ page: 1, q: "" }}
+        search={{ page: 1, q: "", sort: "newest" }}
         aria-label="Libri library"
         className="text-ink flex min-h-11 items-center gap-2.5"
       >

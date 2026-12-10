@@ -26,12 +26,16 @@ const STATE_TEXT = "text-muted m-0 text-[0.9375rem] leading-normal";
 
 const LibraryLink = ({ className, children }: React.PropsWithChildren<{ className?: string }>) => {
   const onBack = useBackClick();
-  const { libraryPage = 1, libraryQuery = "" } = useLocation({ select: (l) => l.state });
+  const {
+    libraryPage = 1,
+    libraryQuery = "",
+    librarySort = "newest",
+  } = useLocation({ select: (l) => l.state });
 
   return (
     <Link
       to="/"
-      search={{ page: libraryPage, q: libraryQuery }}
+      search={{ page: libraryPage, q: libraryQuery, sort: librarySort }}
       className={className}
       onClick={onBack}
     >

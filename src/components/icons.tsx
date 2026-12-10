@@ -1,4 +1,5 @@
 export {
+  ArrowDownUp,
   ArrowUpRight,
   Camera,
   CameraOff,
