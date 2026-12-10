@@ -4,6 +4,34 @@ All notable changes to this project are listed here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the project uses [Semantic Versioning](https://semver.org/).
 
+## [2.0.0] - 2026-12-10
+
+Your own library. Needs libri-api v2.0.0.
+
+### Added
+
+- Personal library: the home page is now "My library", with sort (newest, oldest, title, author), a pager and an empty state that leads to Scan.
+- Add or remove a book from its detail page. Owned books show a green check on the cover and an "In your library" bar.
+- Scan has Check and Add modes. Check tells you if a book is yours; Add puts every scanned book in your library. Scan cards and the session list show ownership and offer Add.
+- Scan suggests a fixed code with a "Use this" button when a typed code has a typo.
+- The scan session is kept when you open a book and come back.
+- Header search over the whole catalogue: a dropdown on iPad and desktop, a full-screen search on phones. Results show an owned check, and adding or removing a book updates them.
+- Install the app on a phone: a web app manifest, icons, iOS launch images and a splash screen while the app loads.
+- `pnpm check` runs the build, lint, format, unused-code check and tests.
+
+### Changed
+
+- **Breaking:** uses the new book endpoints of libri-api v2.0.0 (`/books` returns ownership).
+- The library page no longer searches; use the header search.
+- Restyled the scan page: header, failure, not-in-catalogue and looking-up cards, session list, field, camera picker and hints.
+- `/api` is proxied to `VITE_API_BASE` on Vercel.
+- Regenerated the API client and updated dependencies.
+
+### Fixed
+
+- Scan respects reduced motion.
+- Balanced spacing in the scan page header.
+
 ## [1.0.0] - 2026-11-02
 
 The new design.
