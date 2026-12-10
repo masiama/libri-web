@@ -1,19 +1,22 @@
 # Libri Web
 
-User-facing app for the Libri book catalog. Browse books, search, and scan
-barcodes with your camera.
+User-facing app for the Libri book catalog. Keep your own library, search the
+catalogue, and scan barcodes with your camera to check or add books.
 
 Built with React, Vite, TypeScript, TanStack Router, Tailwind CSS, and Clerk
 authentication.
 
 ## Features
 
-- Browse and search the library
-- Book pages with cover, ISBN, barcode, and sharing
-- Barcode scanner with a list of books scanned in the session
+- Your own library, sorted by date added, title, or author
+- Search the whole catalogue from the header; books you own show a check
+- Book pages with cover, ISBN, barcode, sharing, and add or remove
+- Barcode scanner with Check and Add modes and a list of books scanned in the
+  session
 - Sign in, sign up, and password reset
 - Light and dark theme
-- Works on phones, tablets, and desktops
+- Works on phones, tablets, and desktops, and installs on a phone's home
+  screen
 
 ## Requirements
 
