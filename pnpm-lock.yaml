@@ -39,8 +39,8 @@ importers:
         specifier: ^2.1.1
         version: 2.1.1
       isbn3:
-        specifier: ^2.0.13
-        version: 2.0.13
+        specifier: ^2.0.14
+        version: 2.0.14
       lucide-react:
         specifier: ^1.84.0
         version: 1.84.0(@types/react@19.3.3)(react@19.3.1)
@@ -3700,8 +3700,8 @@ packages:
   isarray@2.0.5:
     resolution: {integrity: sha512-xHjhDr3cNBK0BzdUJSPXZntQUx/mwMS5Rw4A7lPJ90XGAO6ISP/ePDNuo0vhqOZU+UD5JoodwCAAoZQd3FeAKw==}
 
-  isbn3@2.0.13:
-    resolution: {integrity: sha512-Zv06yo39b1/+I7o7d1A7L5UpQqz5Yo/B2SykEDAwHAQFImN+CIuOJqWj/8aYK4i1YOFD8LNBObKC1MQtzj7aOQ==}
+  isbn3@2.0.14:
+    resolution: {integrity: sha512-Spq6/WH7qz2uKM1ng5nFonGbhy1xBPamfeYXAe+8egJdTOLnhKAetK/7RToQRZxYnUM0Z4Yu2Ew/dKYPs7gBeA==}
     engines: {node: '>= 6.4.0'}
     hasBin: true
 
@@ -8141,7 +8141,7 @@ snapshots:
 
   isarray@2.0.5: {}
 
-  isbn3@2.0.13: {}
+  isbn3@2.0.14: {}
 
   isbot@5.2.4: {}
 
