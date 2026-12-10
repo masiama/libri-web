@@ -14,7 +14,7 @@ export const NotFound = () => (
       </p>
       <Link
         to="/"
-        search={{ page: 1, q: "", sort: "newest" }}
+        search={{ page: 1, sort: "newest" }}
         className="lb-btn lb-btn--soft mt-1.5 px-5.5 text-[0.9375rem]"
       >
         Back to library

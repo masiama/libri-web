@@ -46,6 +46,7 @@
   --shadow-sm: var(--shadow-sm);
   --shadow-md: var(--shadow-md);
   --shadow-lg: var(--shadow-lg);
+  --shadow-pop: var(--shadow-pop);
 
   --ease-out: var(--ease-out);
   --ease-pop: var(--ease-pop);

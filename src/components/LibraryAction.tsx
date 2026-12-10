@@ -3,8 +3,9 @@ import { useEffect, useRef, useState } from "react";
 
 import { Check, CircleAlert, Plus } from "#/components/icons";
 import { BarSpinner } from "#/components/Loaders";
-import { getGetBookByIsbnQueryKey, useAddMyBook, useRemoveMyBook } from "#/generated/api/endpoints";
+import { useAddMyBook, useRemoveMyBook } from "#/generated/api/endpoints";
 import type { BookDTO } from "#/generated/api/models";
+import { setOwned } from "#/lib/owned";
 import { useBusySpinner } from "#/lib/useBusySpinner";
 
 type Props = { book: BookDTO; owned: boolean };
@@ -25,7 +26,7 @@ export const LibraryAction = ({ book, owned }: Props) => {
   const onSuccess = async (nowOwned: boolean) => {
     await busy.settle();
     refocus.current = true;
-    queryClient.setQueryData(getGetBookByIsbnQueryKey(book.isbn), { book, owned: nowOwned });
+    setOwned(queryClient, book, nowOwned);
     setAnnouncement(nowOwned ? "Added to your library" : "Removed from your library");
   };
   const add = useAddMyBook({

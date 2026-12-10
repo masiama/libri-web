@@ -257,7 +257,7 @@ export const Book3D = ({ book: { isbn, title, authors }, owned }: Book3DProps) =
             </div>
           </div>
           {owned && (
-            <OwnedBadge className="-right-2.5 -bottom-2.5 size-10 in-data-[open=true]:hidden lg:size-12" />
+            <OwnedBadge className="-right-2.5 -bottom-2.5 size-10 shadow-[0_0_0_4px_var(--hero-bg)] in-data-[open=true]:hidden lg:size-12" />
           )}
         </button>
       </div>

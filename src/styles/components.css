@@ -1,7 +1,8 @@
 html {
   scroll-padding-top: calc(var(--header-h) + 16px);
 }
-body {
+body,
+.lb-search-sheet {
   margin: 0;
   font: var(--text-body);
   color: var(--ink);
@@ -173,7 +174,18 @@ body {
   color: var(--ink);
   font: inherit;
   font-size: 1rem;
+  text-overflow: ellipsis;
 }
+.lb-search-sheet {
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  padding: 0 0 24px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
 .lb-search input::-webkit-search-cancel-button {
   appearance: none;
 }

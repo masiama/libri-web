@@ -9,6 +9,7 @@ import {
   removeMyBook,
 } from "#/generated/api/endpoints";
 import type { BookDTO, OwnedBookDTO } from "#/generated/api/models";
+import { setOwned } from "#/lib/owned";
 import { resolvePhases } from "#/lib/scanState";
 import type { CardPhase, LibraryPhase } from "#/lib/scanState";
 import { createBusyTimer } from "#/lib/useBusySpinner";
@@ -69,10 +70,7 @@ export const useScanLibrary = (initial: Record<string, LibraryPhase> = {}) => {
       () => false,
     );
     await timer.settle();
-    if (saved) {
-      for (const key of new Set([code, book.isbn]))
-        queryClient.setQueryData(getGetBookByIsbnQueryKey(key), { book, owned: step.owned });
-    }
+    if (saved) setOwned(queryClient, book, step.owned, [code, book.isbn]);
     setPhase(saved ? step.done : step.failed);
     setCard(saved ? "added" : "failed");
     if (saved && kind === "add" && scanId !== undefined) {

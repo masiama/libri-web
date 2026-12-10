@@ -79,6 +79,7 @@
   --shadow-sm: 0 1px 2px rgba(40, 20, 90, 0.08);
   --shadow-md: 0 1px 2px rgba(40, 20, 90, 0.06), 0 10px 28px rgba(80, 50, 180, 0.12);
   --shadow-lg: 0 1px 2px rgba(40, 20, 90, 0.06), 0 16px 40px rgba(80, 50, 180, 0.14);
+  --shadow-pop: 0 2px 4px rgba(40, 20, 90, 0.08), 0 18px 44px rgba(80, 50, 180, 0.22);
   --cover-shadow: rgba(60, 30, 160, 0.28);
   --shadow-cover: 0 18px 40px var(--cover-shadow);
   --page-light: #f6f1e6;
@@ -168,6 +169,7 @@
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
   --shadow-md: 0 1px 2px rgba(0, 0, 0, 0.4), 0 12px 30px rgba(0, 0, 0, 0.35);
   --shadow-lg: 0 1px 2px rgba(0, 0, 0, 0.4), 0 16px 40px rgba(0, 0, 0, 0.4);
+  --shadow-pop: 0 2px 4px rgba(0, 0, 0, 0.5), 0 18px 44px rgba(0, 0, 0, 0.55);
   --cover-shadow: rgba(0, 0, 0, 0.5);
   --cover-edge: rgba(244, 240, 255, 0.1);
 }
@@ -214,6 +216,7 @@
     --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
     --shadow-md: 0 1px 2px rgba(0, 0, 0, 0.4), 0 12px 30px rgba(0, 0, 0, 0.35);
     --shadow-lg: 0 1px 2px rgba(0, 0, 0, 0.4), 0 16px 40px rgba(0, 0, 0, 0.4);
+    --shadow-pop: 0 2px 4px rgba(0, 0, 0, 0.5), 0 18px 44px rgba(0, 0, 0, 0.55);
     --cover-shadow: rgba(0, 0, 0, 0.5);
     --cover-edge: rgba(244, 240, 255, 0.1);
   }
