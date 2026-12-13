@@ -8,4 +8,5 @@
 export interface AuthorSuggestionDTO {
   name: string;
   count: number;
+  approved: boolean;
 }
