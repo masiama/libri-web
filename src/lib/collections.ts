@@ -42,3 +42,5 @@ export const descendantIds = (tree: CollectionTree, id: number) => {
   }
   return ids;
 };
+
+export const COLLECTION_SEARCH = { page: 1, sort: "added-desc", sub: true } as const;

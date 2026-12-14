@@ -5,17 +5,16 @@ import {
   stripSearchParams,
   useNavigate,
 } from "@tanstack/react-router";
-import clsx from "clsx";
 import { useRef, useState } from "react";
 
 import { BookTile } from "#/components/BookTile";
-import { ArrowDownUp, Check, ChevronDown, ScanIcon } from "#/components/icons";
+import { ScanIcon } from "#/components/icons";
 import { LibraryHeader } from "#/components/LibraryHeader";
 import { CoverSkeleton } from "#/components/Loaders";
 import { LoadFailed } from "#/components/LoadFailed";
 import { Logo } from "#/components/Logo";
 import { Pager } from "#/components/Pager";
-import { Popup } from "#/components/Popup";
+import { SortMenu } from "#/components/SortMenu";
 import { useListMyBooks } from "#/generated/api/endpoints";
 import { parsePage } from "#/lib/page";
 
@@ -54,61 +53,14 @@ const EmptyLibrary = () => (
   </div>
 );
 
-const SortMenu = ({ sort, loading }: { sort: Sort; loading: boolean }) => {
-  const navigate = useNavigate({ from: "/" });
-
-  return (
-    <div>
-      <Popup
-        label="Sort by"
-        buttonLabel={`Sort: ${SORTS[sort].label}`}
-        buttonClassName="bg-surface text-ink grid size-(--tap) cursor-pointer place-items-center rounded-full border-0 shadow-[inset_0_0_0_1.5px_var(--field-line)] aria-disabled:cursor-not-allowed aria-disabled:opacity-50 md:flex md:w-auto md:gap-2 md:px-3.5 md:text-sm md:font-semibold"
-        buttonContent={
-          <>
-            <ArrowDownUp size={20} className="md:size-4.5" aria-hidden />
-            <span className="max-md:hidden">{SORTS[sort].label}</span>
-            <ChevronDown size={16} strokeWidth={2.2} className="max-md:hidden" aria-hidden />
-          </>
-        }
-        disabled={loading}
-        menuClassName="top-[calc(100%+8px)] w-60 rounded-[20px] border-0 p-2 shadow-md"
-      >
-        {({ wide, close }) => (
-          <>
-            {!wide && (
-              <h2 className="font-display m-0 px-1 pt-2.5 pb-2 text-base font-semibold">Sort by</h2>
-            )}
-            {(Object.keys(SORTS) as Sort[]).map((key) => (
-              <button
-                key={key}
-                type="button"
-                role={wide ? "menuitemradio" : undefined}
-                aria-checked={wide ? key === sort : undefined}
-                aria-current={!wide && key === sort ? "true" : undefined}
-                tabIndex={wide ? -1 : undefined}
-                className={clsx(
-                  "lb-menu__item my-px flex items-center gap-2.5 rounded-[14px] px-4 md:min-h-11",
-                  key === sort ? "bg-primary-soft text-primary-ink font-bold" : "font-medium",
-                )}
-                onClick={() => {
-                  close();
-                  if (key !== sort)
-                    void navigate({ search: (prev) => ({ ...prev, sort: key, page: 1 }) });
-                }}
-              >
-                <span className="flex-1">{SORTS[key].label}</span>
-                {key === sort && <Check size={18} strokeWidth={3} aria-hidden />}
-              </button>
-            ))}
-          </>
-        )}
-      </Popup>
-    </div>
-  );
-};
+const SORT_OPTIONS = (Object.keys(SORTS) as Sort[]).map((key) => ({
+  key,
+  label: SORTS[key].label,
+}));
 
 const Library = () => {
   const { page, sort } = Route.useSearch();
+  const navigate = useNavigate({ from: "/" });
   const { data, isFetching, isError, refetch } = useListMyBooks(
     { page: page - 1, size: PAGE_SIZE, sort: [SORTS[sort].api] },
     { query: { retry: 2 } },
@@ -136,7 +88,17 @@ const Library = () => {
         active="books"
         count={isLoading ? undefined : total}
         controls={
-          !(isError && !data) && books?.length !== 0 && <SortMenu sort={sort} loading={isLoading} />
+          !(isError && !data) &&
+          books?.length !== 0 && (
+            <SortMenu
+              options={SORT_OPTIONS}
+              value={sort}
+              loading={isLoading}
+              onChange={(key) =>
+                void navigate({ search: (prev) => ({ ...prev, sort: key, page: 1 }) })
+              }
+            />
+          )
         }
       />
       {isError && !data ? (
@@ -172,6 +134,7 @@ const Library = () => {
               totalPages={lastPage}
               totalItems={pageMeta?.totalElements ?? 0}
               pageSize={PAGE_SIZE}
+              linkFor={(n) => ({ to: "/", search: (prev) => ({ ...prev, page: n }) })}
             />
           )}
         </>

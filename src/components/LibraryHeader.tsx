@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
 const tabClass =
-  "font-display text-muted aria-[current=page]:text-ink aria-[current=page]:border-primary flex min-h-11 items-end border-b-4 border-transparent px-0.5 pb-1 text-2xl font-extrabold tracking-[-0.6px] whitespace-nowrap lg:text-[2rem]";
+  "font-display text-muted aria-[current=page]:text-ink aria-[current=page]:border-primary flex min-h-11 items-end border-b-4 border-transparent px-0.5 pb-1 text-xl font-extrabold min-[360px]:text-2xl tracking-[-0.6px] whitespace-nowrap lg:text-[2rem]";
 
 type LibraryHeaderProps = {
   active: "books" | "collections";

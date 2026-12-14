@@ -1,4 +1,4 @@
-import { Link } from "@tanstack/react-router";
+import { Link, type LinkProps } from "@tanstack/react-router";
 import clsx from "clsx";
 
 import { pageItems } from "#/lib/page";
@@ -11,18 +11,23 @@ type PagerProps = {
   totalItems: number;
   pageSize: number;
   loading: boolean;
+  linkFor: (page: number) => LinkProps;
   className?: string;
 };
 
-type StepLinkProps = { page: number; totalPages?: number; step: -1 | 1; loading: boolean };
+type StepLinkProps = {
+  page: number;
+  totalPages?: number;
+  step: -1 | 1;
+  loading: boolean;
+  linkFor: PagerProps["linkFor"];
+};
 
-const StepLink = ({ page, totalPages, step, loading }: StepLinkProps) => {
+const StepLink = ({ page, totalPages, step, loading, linkFor }: StepLinkProps) => {
   const to = page + step;
   return (
     <Link
-      from="/"
-      to="/"
-      search={(prev) => ({ ...prev, page: to })}
+      {...linkFor(to)}
       activeOptions={{ exact: true }}
       disabled={loading || to < 1 || (totalPages !== undefined && to > totalPages)}
       aria-label={step < 0 ? "Previous page" : "Next page"}
@@ -40,6 +45,7 @@ export const Pager = ({
   totalItems,
   pageSize,
   loading,
+  linkFor,
   className,
 }: PagerProps) => (
   <>
@@ -47,12 +53,12 @@ export const Pager = ({
       aria-label="Pagination"
       className={clsx("lb-pager lb-pager--compact md:hidden", className)}
     >
-      <StepLink page={page} totalPages={totalPages} step={-1} loading={loading} />
+      <StepLink page={page} totalPages={totalPages} step={-1} loading={loading} linkFor={linkFor} />
       <span className="lb-pager__status">
         Page <span className="font-mono font-semibold">{page}</span> of{" "}
         <span className="font-mono">{loading ? "…" : totalPages}</span>
       </span>
-      <StepLink page={page} totalPages={totalPages} step={1} loading={loading} />
+      <StepLink page={page} totalPages={totalPages} step={1} loading={loading} linkFor={linkFor} />
     </nav>
     {totalPages !== undefined && (
       <nav
@@ -70,7 +76,13 @@ export const Pager = ({
           of {totalItems}
         </p>
         <div className="lb-pager">
-          <StepLink page={page} totalPages={totalPages} step={-1} loading={loading} />
+          <StepLink
+            page={page}
+            totalPages={totalPages}
+            step={-1}
+            loading={loading}
+            linkFor={linkFor}
+          />
           {pageItems(page, totalPages).map((item, i) =>
             item === "…" ? (
               <span key={`gap-${i}`} className="lb-pager__gap" aria-hidden="true">
@@ -79,9 +91,7 @@ export const Pager = ({
             ) : (
               <Link
                 key={item}
-                from="/"
-                to="/"
-                search={(prev) => ({ ...prev, page: item })}
+                {...linkFor(item)}
                 activeOptions={{ exact: true }}
                 aria-label={`Page ${item}`}
                 className="lb-pager__page"
@@ -90,7 +100,13 @@ export const Pager = ({
               </Link>
             ),
           )}
-          <StepLink page={page} totalPages={totalPages} step={1} loading={loading} />
+          <StepLink
+            page={page}
+            totalPages={totalPages}
+            step={1}
+            loading={loading}
+            linkFor={linkFor}
+          />
         </div>
       </nav>
     )}
