@@ -8,7 +8,7 @@ import {
 import { useRef, useState } from "react";
 
 import { BookTile } from "#/components/BookTile";
-import { ScanIcon } from "#/components/icons";
+import { FolderX, ScanIcon } from "#/components/icons";
 import { LibraryHeader } from "#/components/LibraryHeader";
 import { CoverSkeleton } from "#/components/Loaders";
 import { LoadFailed } from "#/components/LoadFailed";
@@ -59,10 +59,10 @@ const SORT_OPTIONS = (Object.keys(SORTS) as Sort[]).map((key) => ({
 }));
 
 const Library = () => {
-  const { page, sort } = Route.useSearch();
+  const { page, sort, unsorted } = Route.useSearch();
   const navigate = useNavigate({ from: "/" });
   const { data, isFetching, isError, refetch } = useListMyBooks(
-    { page: page - 1, size: PAGE_SIZE, sort: [SORTS[sort].api] },
+    { page: page - 1, size: PAGE_SIZE, sort: [SORTS[sort].api], unsorted },
     { query: { retry: 2 } },
   );
   const books = data?.content;
@@ -79,8 +79,8 @@ const Library = () => {
   const total = pageMeta?.totalElements;
   const lastPage = pageMeta && Math.max(1, pageMeta.totalPages ?? 1);
 
-  if (lastPage && page > lastPage)
-    return <Navigate to="/" search={{ page: lastPage, sort }} replace />;
+  if (data && lastPage && page > lastPage)
+    return <Navigate to="/" search={{ page: lastPage, sort, unsorted }} replace />;
 
   return (
     <main className="lg:px-column flex flex-col gap-4 px-5 pt-5 pb-8 md:gap-6 md:px-8 md:pt-7 md:pb-10 lg:pt-8 lg:pb-16">
@@ -88,16 +88,39 @@ const Library = () => {
         active="books"
         count={isLoading ? undefined : total}
         controls={
-          !(isError && !data) &&
-          books?.length !== 0 && (
-            <SortMenu
-              options={SORT_OPTIONS}
-              value={sort}
-              loading={isLoading}
-              onChange={(key) =>
-                void navigate({ search: (prev) => ({ ...prev, sort: key, page: 1 }) })
-              }
-            />
+          !(isError && !data) && (
+            <>
+              {(unsorted || books?.length !== 0) && (
+                <button
+                  type="button"
+                  aria-pressed={!!unsorted}
+                  aria-label="Not in any collection"
+                  className="bg-surface text-ink aria-pressed:bg-primary-soft aria-pressed:text-primary-ink grid size-(--tap) cursor-pointer place-items-center rounded-full border-0 shadow-[inset_0_0_0_1.5px_var(--field-line)] aria-pressed:shadow-none md:flex md:w-auto md:gap-2 md:px-3.5 md:text-sm md:font-semibold"
+                  onClick={() =>
+                    void navigate({
+                      search: (prev) => ({
+                        ...prev,
+                        unsorted: unsorted ? undefined : true,
+                        page: 1,
+                      }),
+                    })
+                  }
+                >
+                  <FolderX size={20} className="md:size-4.5" aria-hidden />
+                  <span className="max-md:hidden">Not in any collection</span>
+                </button>
+              )}
+              {books?.length !== 0 && (
+                <SortMenu
+                  options={SORT_OPTIONS}
+                  value={sort}
+                  loading={isLoading}
+                  onChange={(key) =>
+                    void navigate({ search: (prev) => ({ ...prev, sort: key, page: 1 }) })
+                  }
+                />
+              )}
+            </>
           )
         }
       />
@@ -113,7 +136,11 @@ const Library = () => {
           />
         </div>
       ) : books?.length === 0 ? (
-        <EmptyLibrary />
+        unsorted ? (
+          <p className="lb-muted m-0 py-10 text-center text-base">Every book is in a collection.</p>
+        ) : (
+          <EmptyLibrary />
+        )
       ) : (
         <>
           <div className="lb-grid" aria-busy={isLoading}>
@@ -123,7 +150,7 @@ const Library = () => {
                   <BookTile
                     key={book.isbn}
                     book={book}
-                    state={{ libraryPage: page, librarySort: sort }}
+                    state={{ libraryPage: page, librarySort: sort, libraryUnsorted: unsorted }}
                   />
                 ))}
           </div>
@@ -144,9 +171,12 @@ const Library = () => {
 };
 
 export const Route = createFileRoute("/_authed/_app/")({
-  validateSearch: (search: Record<string, unknown>) => ({
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): { page: number; sort: Sort; unsorted?: true } => ({
     page: parsePage(search.page),
     sort: parseSort(search.sort),
+    unsorted: search.unsorted === true || search.unsorted === "true" ? (true as const) : undefined,
   }),
   search: { middlewares: [stripSearchParams({ page: 1, sort: "newest" })] },
   component: Library,

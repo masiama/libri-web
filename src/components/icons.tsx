@@ -10,6 +10,7 @@ export {
   CircleAlert,
   Ellipsis,
   FolderInput,
+  FolderX,
   Mail,
   Moon,
   Pencil,

@@ -18,5 +18,6 @@ declare module "@tanstack/react-router" {
   interface HistoryState {
     libraryPage?: number;
     librarySort?: Sort;
+    libraryUnsorted?: true;
   }
 }
