@@ -10,6 +10,7 @@ import { useRef, useState } from "react";
 
 import { BookTile } from "#/components/BookTile";
 import { ArrowDownUp, Check, ChevronDown, ScanIcon } from "#/components/icons";
+import { LibraryHeader } from "#/components/LibraryHeader";
 import { CoverSkeleton } from "#/components/Loaders";
 import { LoadFailed } from "#/components/LoadFailed";
 import { Logo } from "#/components/Logo";
@@ -57,7 +58,7 @@ const SortMenu = ({ sort, loading }: { sort: Sort; loading: boolean }) => {
   const navigate = useNavigate({ from: "/" });
 
   return (
-    <div className="ml-auto">
+    <div>
       <Popup
         label="Sort by"
         buttonLabel={`Sort: ${SORTS[sort].label}`}
@@ -131,13 +132,13 @@ const Library = () => {
 
   return (
     <main className="lg:px-column flex flex-col gap-4 px-5 pt-5 pb-8 md:gap-6 md:px-8 md:pt-7 md:pb-10 lg:pt-8 lg:pb-16">
-      <div className="flex flex-wrap items-center gap-2.5 md:gap-3">
-        <h1 className="lb-title md:text-[1.875rem] lg:text-[2rem]">My library</h1>
-        <output className="lb-chip empty:hidden">
-          {!isLoading && total !== undefined && `${total} books`}
-        </output>
-        {!(isError && !data) && books?.length !== 0 && <SortMenu sort={sort} loading={isLoading} />}
-      </div>
+      <LibraryHeader
+        active="books"
+        count={isLoading ? undefined : total}
+        controls={
+          !(isError && !data) && books?.length !== 0 && <SortMenu sort={sort} loading={isLoading} />
+        }
+      />
       {isError && !data ? (
         <div role="alert" className="lb-state">
           <LoadFailed

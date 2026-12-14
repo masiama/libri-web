@@ -18,6 +18,7 @@ import { Route as AuthedScanRouteImport } from './routes/_authed/scan'
 import { Route as AuthedAppIndexRouteImport } from './routes/_authed/_app/index'
 import { Route as AuthedAppSplatRouteImport } from './routes/_authed/_app/$'
 import { Route as AuthedAppBooksIsbnRouteImport } from './routes/_authed/_app/books.$isbn'
+import { Route as AuthedAppCollectionsIndexRouteImport } from './routes/_authed/_app/collections.index'
 
 const AuthedRoute = AuthedRouteImport.update({
   id: '/_authed',
@@ -62,6 +63,12 @@ const AuthedAppBooksIsbnRoute = AuthedAppBooksIsbnRouteImport.update({
   path: '/books/$isbn',
   getParentRoute: () => AuthedAppRoute,
 } as any)
+const AuthedAppCollectionsIndexRoute =
+  AuthedAppCollectionsIndexRouteImport.update({
+    id: '/collections/',
+    path: '/collections/',
+    getParentRoute: () => AuthedAppRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AuthedAppIndexRoute
@@ -71,6 +78,7 @@ export interface FileRoutesByFullPath {
   '/scan': typeof AuthedScanRoute
   '/$': typeof AuthedAppSplatRoute
   '/books/$isbn': typeof AuthedAppBooksIsbnRoute
+  '/collections/': typeof AuthedAppCollectionsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof AuthedAppIndexRoute
@@ -80,6 +88,7 @@ export interface FileRoutesByTo {
   '/scan': typeof AuthedScanRoute
   '/$': typeof AuthedAppSplatRoute
   '/books/$isbn': typeof AuthedAppBooksIsbnRoute
+  '/collections': typeof AuthedAppCollectionsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -92,6 +101,7 @@ export interface FileRoutesById {
   '/_authed/_app/$': typeof AuthedAppSplatRoute
   '/_authed/_app/': typeof AuthedAppIndexRoute
   '/_authed/_app/books/$isbn': typeof AuthedAppBooksIsbnRoute
+  '/_authed/_app/collections/': typeof AuthedAppCollectionsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -103,6 +113,7 @@ export interface FileRouteTypes {
     | '/scan'
     | '/$'
     | '/books/$isbn'
+    | '/collections/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -112,6 +123,7 @@ export interface FileRouteTypes {
     | '/scan'
     | '/$'
     | '/books/$isbn'
+    | '/collections'
   id:
     | '__root__'
     | '/_authed'
@@ -123,6 +135,7 @@ export interface FileRouteTypes {
     | '/_authed/_app/$'
     | '/_authed/_app/'
     | '/_authed/_app/books/$isbn'
+    | '/_authed/_app/collections/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -197,6 +210,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedAppBooksIsbnRouteImport
       parentRoute: typeof AuthedAppRoute
     }
+    '/_authed/_app/collections/': {
+      id: '/_authed/_app/collections/'
+      path: '/collections'
+      fullPath: '/collections/'
+      preLoaderRoute: typeof AuthedAppCollectionsIndexRouteImport
+      parentRoute: typeof AuthedAppRoute
+    }
   }
 }
 
@@ -204,12 +224,14 @@ interface AuthedAppRouteChildren {
   AuthedAppSplatRoute: typeof AuthedAppSplatRoute
   AuthedAppIndexRoute: typeof AuthedAppIndexRoute
   AuthedAppBooksIsbnRoute: typeof AuthedAppBooksIsbnRoute
+  AuthedAppCollectionsIndexRoute: typeof AuthedAppCollectionsIndexRoute
 }
 
 const AuthedAppRouteChildren: AuthedAppRouteChildren = {
   AuthedAppSplatRoute: AuthedAppSplatRoute,
   AuthedAppIndexRoute: AuthedAppIndexRoute,
   AuthedAppBooksIsbnRoute: AuthedAppBooksIsbnRoute,
+  AuthedAppCollectionsIndexRoute: AuthedAppCollectionsIndexRoute,
 }
 
 const AuthedAppRouteWithChildren = AuthedAppRoute._addFileChildren(
