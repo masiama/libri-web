@@ -1,3 +1,4 @@
+import clsx from "clsx";
 import {
   useEffect,
   useId,
@@ -18,6 +19,7 @@ type ModalProps = {
   subtitle?: ReactNode;
   onClose: () => void;
   locked?: boolean;
+  compact?: boolean;
   initialFocus?: RefObject<HTMLElement | null>;
   ref?: Ref<ModalHandle>;
 };
@@ -35,6 +37,7 @@ export const Modal = ({
   subtitle,
   onClose,
   locked,
+  compact,
   initialFocus,
   ref,
   children,
@@ -67,7 +70,10 @@ export const Modal = ({
         <div className="min-w-0 flex-1">
           <h2
             id={id}
-            className="font-display m-0 text-base font-semibold wrap-break-word md:text-lg"
+            className={clsx(
+              "font-display m-0 text-base font-semibold wrap-break-word",
+              !compact && "md:text-lg",
+            )}
           >
             {title}
           </h2>

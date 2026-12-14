@@ -23,8 +23,9 @@ export const useCollectionMutations = () => {
   return {
     refresh,
     create: async (name: string, parentId: number | null) => {
-      await create.mutateAsync({ data: { name, parentId } });
+      const created = await create.mutateAsync({ data: { name, parentId } });
       await refresh();
+      return created;
     },
     rename: async (id: number, name: string) => {
       await rename.mutateAsync({ id, data: { name } });
