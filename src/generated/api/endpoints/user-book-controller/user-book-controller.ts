@@ -236,6 +236,135 @@ export function useListMyBooks<TData = Awaited<ReturnType<typeof listMyBooks>>, 
   return withQueryKey(query, queryOptions.queryKey);
 }
 
+export const getListMyBookCollectionsUrl = (isbn: string) => {
+  return `/api/v1/me/books/${isbn}/collections`;
+};
+
+export const listMyBookCollections = async (
+  isbn: string,
+  options?: Parameters<typeof customFetch>[1],
+): Promise<number[]> => {
+  return customFetch<number[]>(getListMyBookCollectionsUrl(isbn), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListMyBookCollectionsQueryKey = (isbn: string) => {
+  return [`/api/v1/me/books/${isbn}/collections`] as const;
+};
+
+export const getListMyBookCollectionsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listMyBookCollections>>,
+  TError = unknown,
+>(
+  isbn: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listMyBookCollections>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListMyBookCollectionsQueryKey(isbn);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listMyBookCollections>>> = ({ signal }) =>
+    listMyBookCollections(isbn, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: isbn !== null && isbn !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<Awaited<ReturnType<typeof listMyBookCollections>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+};
+
+export type ListMyBookCollectionsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listMyBookCollections>>
+>;
+export type ListMyBookCollectionsQueryError = unknown;
+
+export function useListMyBookCollections<
+  TData = Awaited<ReturnType<typeof listMyBookCollections>>,
+  TError = unknown,
+>(
+  isbn: string,
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listMyBookCollections>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listMyBookCollections>>,
+          TError,
+          Awaited<ReturnType<typeof listMyBookCollections>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useListMyBookCollections<
+  TData = Awaited<ReturnType<typeof listMyBookCollections>>,
+  TError = unknown,
+>(
+  isbn: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listMyBookCollections>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listMyBookCollections>>,
+          TError,
+          Awaited<ReturnType<typeof listMyBookCollections>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useListMyBookCollections<
+  TData = Awaited<ReturnType<typeof listMyBookCollections>>,
+  TError = unknown,
+>(
+  isbn: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listMyBookCollections>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useListMyBookCollections<
+  TData = Awaited<ReturnType<typeof listMyBookCollections>>,
+  TError = unknown,
+>(
+  isbn: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof listMyBookCollections>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getListMyBookCollectionsQueryOptions(isbn, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
 export const getRemoveMyBookUrl = (isbn: string) => {
   return `/api/v1/me/books/${isbn}`;
 };
