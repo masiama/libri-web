@@ -9,6 +9,7 @@ export {
   ChevronRight,
   CircleAlert,
   Ellipsis,
+  Folder,
   FolderInput,
   FolderX,
   Mail,

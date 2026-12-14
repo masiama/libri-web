@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { isNotFound } from "#/api/mutator";
 import { Barcode } from "#/components/Barcode";
 import { Book3D } from "#/components/Book3D";
+import { BookCollections } from "#/components/BookCollections";
 import { ConfusedDino, ReadingRex } from "#/components/Dino";
 import { ArrowUpRight, Check, ChevronLeft, CircleAlert, Share } from "#/components/icons";
 import { LibraryAction } from "#/components/LibraryAction";
@@ -354,6 +355,7 @@ const BookDetail = () => {
         <div className="max-lg:hidden">
           <ShareButton title={book.title} labelled />
         </div>
+        {owned && <BookCollections key={book.isbn} isbn={book.isbn} title={book.title} />}
       </div>
     </Hero>
   );
