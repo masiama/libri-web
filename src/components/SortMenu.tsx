@@ -35,7 +35,7 @@ export const SortMenu = <K extends string>({
           </>
         }
         disabled={loading}
-        menuClassName="top-[calc(100%+8px)] w-60 rounded-[20px] border-0 p-2 shadow-md"
+        menuClassName="z-20 top-[calc(100%+8px)] w-60 rounded-[20px] border-0 p-2 shadow-md"
       >
         {({ wide, close }) => (
           <>

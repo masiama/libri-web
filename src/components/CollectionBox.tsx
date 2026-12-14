@@ -4,13 +4,12 @@ import { Cover } from "#/components/Cover";
 import { ChevronRight } from "#/components/icons";
 import { getGetImageUrl, useListMyCollectionBooks } from "#/generated/api/endpoints";
 import { COLLECTION_SEARCH, type CollectionNode } from "#/lib/collections";
+import { plural } from "#/lib/plural";
 
 const PREVIEW = 5;
 const SHAPE = "w-12.5 min-w-0 shrink aspect-[1/1.48] md:w-14 lg:w-19 rounded-[2px_6px_6px_2px]";
 const CARD = "bg-surface flex min-w-0 flex-col gap-3.5 rounded-[22px] px-5 pt-4.5 pb-5 shadow-md";
 const LAST = "max-lg:hidden";
-
-const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 const SkeletonCovers = () =>
   Array.from({ length: PREVIEW }, (_, i) => (

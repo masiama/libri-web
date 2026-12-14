@@ -37,7 +37,8 @@ export const customFetch = async <T>(
     method,
     headers,
     signal,
-    body: isFormData ? body : body !== undefined ? JSON.stringify(body) : undefined,
+    body:
+      isFormData || typeof body === "string" || body === undefined ? body : JSON.stringify(body),
   });
 
   if (response.status >= 400) {
@@ -52,6 +53,9 @@ export const customFetch = async <T>(
     contentType.includes("application/json") ? await response.json() : await response.text()
   ) as T;
 };
+
+export const errorStatus = (error: unknown) =>
+  error instanceof ApiError ? error.status : undefined;
 
 export const isNotFound = (error: unknown) => error instanceof ApiError && error.status === 404;
 

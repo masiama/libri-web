@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import { useSearchBooks } from "#/generated/api/endpoints";
+import { plural } from "#/lib/plural";
 
 const DELAY_MS = 300;
 const SEARCH_LIMIT = 10;
@@ -36,7 +37,9 @@ export const useCatalogueSearch = () => {
       status === "loading"
         ? "Searching…"
         : status === "results"
-          ? `${results.length}${results.length === SEARCH_LIMIT ? "+" : ""} ${results.length === 1 ? "book" : "books"}`
+          ? results.length === SEARCH_LIMIT
+            ? `${SEARCH_LIMIT}+ books`
+            : plural(results.length, "book", "books")
           : status === "none"
             ? "0 books"
             : "",

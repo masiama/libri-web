@@ -1,5 +1,12 @@
 import clsx from "clsx";
-import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+  type RefObject,
+} from "react";
 
 const wideQuery = "(min-width: 48rem)";
 
@@ -19,6 +26,7 @@ type PopupProps = {
   buttonContent: ReactNode;
   disabled?: boolean;
   menuClassName?: string;
+  buttonRef?: RefObject<HTMLButtonElement | null>;
   children: (popup: { wide: boolean; close: () => void }) => ReactNode;
 };
 
@@ -29,13 +37,15 @@ export const Popup = ({
   buttonContent,
   disabled,
   menuClassName,
+  buttonRef,
   children,
 }: PopupProps) => {
   const wide = useWide();
   const [open, setOpen] = useState(false);
   const [openedWide, setOpenedWide] = useState(wide);
   const root = useRef<HTMLDivElement>(null);
-  const button = useRef<HTMLButtonElement>(null);
+  const ownButton = useRef<HTMLButtonElement>(null);
+  const button = buttonRef ?? ownButton;
   const menu = useRef<HTMLDivElement>(null);
   const sheet = useRef<HTMLDialogElement>(null);
   const drag = useRef<{ from: number; by: number }>(null);
@@ -55,7 +65,7 @@ export const Popup = ({
     };
     document.addEventListener("click", onClick);
     return () => document.removeEventListener("click", onClick);
-  }, [open, wide]);
+  }, [open, wide, button]);
 
   const onMenuKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "Escape" || e.key === "Tab") setOpen(false);

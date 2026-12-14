@@ -1,8 +1,9 @@
 import { Navigate, createFileRoute, stripSearchParams, useNavigate } from "@tanstack/react-router";
 import clsx from "clsx";
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 
 import { BookTile } from "#/components/BookTile";
+import { CollectionActions } from "#/components/CollectionActions";
 import { BackNav, Breadcrumb, EmptyCollection, IncludeSwitch } from "#/components/CollectionParts";
 import { CoverSkeleton } from "#/components/Loaders";
 import { LoadFailed } from "#/components/LoadFailed";
@@ -13,6 +14,7 @@ import { SubCollections } from "#/components/SubCollections";
 import { useListMyCollectionBooks, useListMyCollections } from "#/generated/api/endpoints";
 import { buildTree, pathOf } from "#/lib/collections";
 import { parsePage } from "#/lib/page";
+import { plural } from "#/lib/plural";
 
 const PAGE_SIZE = 20;
 
@@ -42,7 +44,7 @@ const CollectionPage = () => {
   const navigate = useNavigate({ from: "/collections/$id" });
   const collectionId = Number(id);
   const lists = useListMyCollections({ query: { retry: 2 } });
-  const tree = lists.data && buildTree(lists.data);
+  const tree = useMemo(() => lists.data && buildTree(lists.data), [lists.data]);
   const node = tree?.byId.get(collectionId);
   const books = useListMyCollectionBooks(
     collectionId,
@@ -130,13 +132,11 @@ const CollectionPage = () => {
                   {node.name}
                 </h1>
                 <output className="lb-chip empty:hidden">
-                  {total === undefined || booksLoading
-                    ? ""
-                    : `${total} ${total === 1 ? "book" : "books"}`}
+                  {total === undefined || booksLoading ? "" : plural(total, "book", "books")}
                 </output>
               </div>
-              {total !== 0 && (
-                <div className="ml-auto">
+              <div className="ml-auto flex gap-2.5">
+                {total !== 0 && (
                   <SortMenu
                     options={SORT_OPTIONS}
                     value={sort}
@@ -145,8 +145,9 @@ const CollectionPage = () => {
                       void navigate({ search: (prev) => ({ ...prev, sort: key, page: 1 }) })
                     }
                   />
-                </div>
-              )}
+                )}
+                <CollectionActions node={node} tree={tree} />
+              </div>
             </div>
           </div>
           {node.children.length > 0 && (
