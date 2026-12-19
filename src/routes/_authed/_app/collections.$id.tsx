@@ -1,3 +1,4 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { Navigate, createFileRoute, stripSearchParams, useNavigate } from "@tanstack/react-router";
 import clsx from "clsx";
 import { useMemo, useRef, useState } from "react";
@@ -13,11 +14,19 @@ import { SelectButton } from "#/components/SelectButton";
 import { SelectedBooks } from "#/components/SelectedBooks";
 import { SortMenu } from "#/components/SortMenu";
 import { SubCollections } from "#/components/SubCollections";
-import { useListMyCollectionBooks, useListMyCollections } from "#/generated/api/endpoints";
+import {
+  useAddMyCollectionBooks,
+  useListMyCollectionBooks,
+  getListMyBookCollectionsQueryKey,
+  useListMyCollections,
+  useRemoveMyCollectionBook,
+} from "#/generated/api/endpoints";
 import { buildTree, pathOf } from "#/lib/collections";
 import { parsePage } from "#/lib/page";
 import { plural } from "#/lib/plural";
 import { useSelection } from "#/lib/selection";
+import { showToast } from "#/lib/toast";
+import { useCollectionMutations } from "#/lib/useCollectionMutations";
 
 const PAGE_SIZE = 20;
 
@@ -55,6 +64,15 @@ const CollectionPage = () => {
     { query: { retry: 2, enabled: node !== undefined } },
   );
   const selection = useSelection();
+  const removeBook = useRemoveMyCollectionBook();
+  const addBooks = useAddMyCollectionBooks();
+  const queryClient = useQueryClient();
+  const { refresh: refreshCollections } = useCollectionMutations();
+  const refresh = (isbns: string[]) => {
+    void refreshCollections();
+    for (const isbn of isbns)
+      void queryClient.invalidateQueries({ queryKey: getListMyBookCollectionsQueryKey(isbn) });
+  };
   const retried = useRef(false);
   const focusAfterRetry = (el: HTMLButtonElement | null) => {
     if (!el || !retried.current) return;
@@ -66,6 +84,40 @@ const CollectionPage = () => {
   if (books.data?.page && lastMeta !== books.data.page) setLastMeta(books.data.page);
 
   if (tree && !node) return <NotFound />;
+
+  const removePicked = async () => {
+    const isbns = selection.picked.map((b) => b.isbn);
+    const results = await Promise.allSettled(
+      isbns.map((isbn) => removeBook.mutateAsync({ id: collectionId, params: { isbn } })),
+    );
+    const done = isbns.filter((_, i) => results[i].status === "fulfilled");
+    const failedCount = isbns.length - done.length;
+    done.forEach(selection.remove);
+    refresh(isbns);
+    if (done.length === 0) {
+      showToast("Couldn’t remove the books. Try again in a moment.", { error: true });
+      return;
+    }
+    showToast(
+      failedCount === 0
+        ? `${plural(done.length, "book", "books")} removed from ${node?.name}`
+        : `${done.length} removed, ${failedCount} failed. Try again for the rest.`,
+      {
+        error: failedCount > 0,
+        action: {
+          label: "Undo",
+          run: () => {
+            addBooks
+              .mutateAsync({ id: collectionId, data: { isbns: done } })
+              .catch(() =>
+                showToast("Couldn’t undo. Add the books again from the picker.", { error: true }),
+              )
+              .finally(() => refresh(isbns));
+          },
+        },
+      },
+    );
+  };
 
   const failed = (lists.isError && !lists.data) || (books.isError && !books.data);
   const booksLoading = books.isFetching && !books.data;
@@ -222,6 +274,7 @@ const CollectionPage = () => {
           books={selection.picked}
           onRemove={selection.remove}
           onClear={selection.clear}
+          onRemoveFromCollection={() => void removePicked()}
         />
       )}
     </main>

@@ -74,9 +74,7 @@ export const BookCollections = ({ isbn, title }: { isbn: string; title: string }
         <Folder size={18} aria-hidden />
         Add to collection
       </button>
-      {picking && (
-        <CollectionPicker isbn={isbn} bookTitle={title} onClose={() => setPicking(false)} />
-      )}
+      {picking && <CollectionPicker books={[{ isbn, title }]} onClose={() => setPicking(false)} />}
     </section>
   );
 };

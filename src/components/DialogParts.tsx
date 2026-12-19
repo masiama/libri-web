@@ -50,10 +50,19 @@ type FooterProps = {
   pending: boolean;
   spinning: boolean;
   danger?: boolean;
+  idle?: boolean;
   onCancel: () => void;
 };
 
-export const Footer = ({ label, busyLabel, pending, spinning, danger, onCancel }: FooterProps) => (
+export const Footer = ({
+  label,
+  busyLabel,
+  pending,
+  spinning,
+  danger,
+  idle,
+  onCancel,
+}: FooterProps) => (
   <div className="flex justify-end gap-2.5">
     <button
       type="button"
@@ -65,7 +74,7 @@ export const Footer = ({ label, busyLabel, pending, spinning, danger, onCancel }
     </button>
     <button
       type="submit"
-      aria-disabled={spinning || undefined}
+      aria-disabled={spinning || idle || undefined}
       className={clsx(
         "lb-btn min-w-32 px-6",
         danger ? "bg-danger-text text-danger-soft" : "lb-btn--primary",

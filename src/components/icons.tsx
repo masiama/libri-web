@@ -14,6 +14,7 @@ export {
   FolderX,
   List,
   Mail,
+  Minus,
   Moon,
   Pencil,
   Plus,

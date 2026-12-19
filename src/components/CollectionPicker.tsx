@@ -1,8 +1,8 @@
-import { useQueryClient } from "@tanstack/react-query";
+import { useQueries, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useRef, useState } from "react";
 
 import { errorStatus } from "#/api/mutator";
-import { ErrorRow, GENERIC_ERROR } from "#/components/DialogParts";
+import { ErrorRow, Footer, GENERIC_ERROR, useDialogRun } from "#/components/DialogParts";
 import { CircleAlert, Plus } from "#/components/icons";
 import { BarSpinner } from "#/components/Loaders";
 import { LoadFailed } from "#/components/LoadFailed";
@@ -12,13 +12,14 @@ import { PickerRow } from "#/components/PickerRow";
 import { SearchBox } from "#/components/search/states";
 import {
   getListMyBookCollectionsQueryKey,
+  getListMyBookCollectionsQueryOptions,
   useAddMyCollectionBooks,
-  useListMyBookCollections,
   useListMyCollections,
   useRemoveMyCollectionBook,
 } from "#/generated/api/endpoints";
 import { buildTree, pathOf, type CollectionNode, type CollectionTree } from "#/lib/collections";
 import { plural } from "#/lib/plural";
+import { showToast } from "#/lib/toast";
 import { useCollectionMutations } from "#/lib/useCollectionMutations";
 
 const PICKER_ERROR_CLASS =
@@ -36,12 +37,17 @@ const parentNames = (tree: CollectionTree, id: number) =>
     .map((n) => n.name)
     .join(" › ");
 
-type CollectionPickerProps = { isbn: string; bookTitle: string; onClose: () => void };
+type PickerBook = { isbn: string; title: string };
+type CollectionPickerProps = { books: readonly PickerBook[]; bulk?: boolean; onClose: () => void };
 
-export const CollectionPicker = ({ isbn, bookTitle, onClose }: CollectionPickerProps) => {
+export const CollectionPicker = ({ books, bulk = false, onClose }: CollectionPickerProps) => {
   const queryClient = useQueryClient();
   const lists = useListMyCollections({ query: { retry: 2 } });
-  const member = useListMyBookCollections(isbn, { query: { retry: 2 } });
+  const members = useQueries({
+    queries: books.map((b) =>
+      getListMyBookCollectionsQueryOptions(b.isbn, { query: { retry: 2 } }),
+    ),
+  });
   const add = useAddMyCollectionBooks();
   const remove = useRemoveMyCollectionBook();
   const { create, refresh } = useCollectionMutations();
@@ -49,43 +55,77 @@ export const CollectionPicker = ({ isbn, bookTitle, onClose }: CollectionPickerP
   const search = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState("");
   const [opened, setOpened] = useState<Set<number> | null>(null);
-  const [failedId, setFailedId] = useState<number | null>(null);
+  const [staged, setStaged] = useState<ReadonlyMap<number, boolean>>(new Map());
+  const { run, pending, spinning, error } = useDialogRun();
   const [creating, setCreating] = useState(false);
   const [createError, setCreateError] = useState("");
 
   const tree = useMemo(() => lists.data && buildTree(lists.data), [lists.data]);
-  const ids = useMemo(() => new Set(member.data), [member.data]);
-  const initiallyOpen = useMemo(
-    () =>
-      new Set(
-        tree &&
-          [...ids].flatMap((id) =>
-            pathOf(tree, id)
-              .slice(0, -1)
-              .map((n) => n.id),
-          ),
+  const counts = new Map<number, number>();
+  for (const m of members) for (const id of m.data ?? []) counts.set(id, (counts.get(id) ?? 0) + 1);
+  const initiallyOpen = new Set(
+    tree &&
+      [...counts.keys()].flatMap((id) =>
+        pathOf(tree, id)
+          .slice(0, -1)
+          .map((n) => n.id),
       ),
-    [tree, ids],
   );
   const open = opened ?? initiallyOpen;
   const term = query.trim().toLowerCase();
 
   const setMember = async (id: number, adding: boolean) => {
-    if (adding) await add.mutateAsync({ id, data: { isbns: [isbn] } });
-    else await remove.mutateAsync({ id, params: { isbn } });
-    queryClient.setQueryData<number[]>(getListMyBookCollectionsQueryKey(isbn), (old = []) =>
-      adding ? [...old, id].sort((a, b) => a - b) : old.filter((x) => x !== id),
-    );
+    if (adding) await add.mutateAsync({ id, data: { isbns: books.map((b) => b.isbn) } });
+    else await remove.mutateAsync({ id, params: { isbn: books[0].isbn } });
+    for (const { isbn } of books)
+      queryClient.setQueryData<number[]>(getListMyBookCollectionsQueryKey(isbn), (old = []) =>
+        adding ? [...new Set([...old, id])].sort((a, b) => a - b) : old.filter((x) => x !== id),
+      );
     void refresh();
   };
 
-  const toggle = async (id: number) => {
-    setFailedId(null);
-    try {
-      await setMember(id, !ids.has(id));
-    } catch {
-      setFailedId(id);
+  const isFull = (id: number) => (counts.get(id) ?? 0) === books.length;
+  const checkedNow = (id: number) => staged.get(id) ?? isFull(id);
+
+  const toggle = (id: number) => {
+    if (bulk && isFull(id)) return;
+    const next = new Map(staged);
+    if (!checkedNow(id) === isFull(id)) next.delete(id);
+    else next.set(id, !checkedNow(id));
+    setStaged(next);
+  };
+
+  const save = async () => {
+    const entries = [...staged];
+    const results = await Promise.allSettled(entries.map(([id, adding]) => setMember(id, adding)));
+    const failedEntries = entries.filter((_, i) => results[i].status === "rejected");
+    if (failedEntries.length > 0) {
+      setStaged(new Map(failedEntries));
+      const names = failedEntries.map(([id]) => `“${tree?.byId.get(id)?.name}”`).join(", ");
+      throw new Error(`Couldn’t update ${names}.`);
     }
+  };
+
+  const stage = (id: number) => setStaged((prev) => new Map(prev).set(id, true));
+
+  const confirm = (e: React.SyntheticEvent) => {
+    e.preventDefault();
+    if (staged.size === 0) return;
+    void run(
+      () => {
+        if (bulk) {
+          const names = [...staged.keys()].map((id) => tree?.byId.get(id)?.name);
+          const where =
+            names.length === 1
+              ? `“${names[0]}”`
+              : plural(names.length, "collection", "collections");
+          showToast(`Added ${plural(books.length, "book", "books")} to ${where}`);
+        }
+        modal.current?.close();
+      },
+      save,
+      (err) => (err instanceof Error ? err.message : GENERIC_ERROR),
+    );
   };
 
   const toggleOpen = (id: number) => {
@@ -107,11 +147,15 @@ export const CollectionPicker = ({ isbn, bookTitle, onClose }: CollectionPickerP
     }
     setQuery("");
     search.current?.focus();
-    await toggle(created.id);
+    stage(created.id);
   };
 
-  const loading = lists.isPending || member.isPending;
-  const failed = !loading && (!tree || member.data === undefined);
+  const isPartial = (id: number) => {
+    const n = counts.get(id) ?? 0;
+    return n > 0 && n < books.length && !staged.has(id);
+  };
+  const loading = lists.isPending || members.some((m) => m.isPending);
+  const failed = !loading && (!tree || members.some((m) => m.data === undefined));
   const matches =
     tree && term ? [...tree.byId.values()].filter((n) => n.name.toLowerCase().includes(term)) : [];
   const rows = tree && !term ? visibleRows(tree.roots, open) : [];
@@ -123,14 +167,19 @@ export const CollectionPicker = ({ isbn, bookTitle, onClose }: CollectionPickerP
         compact
         title="Add to collection"
         subtitle={
-          <>
-            {bookTitle} ·{" "}
-            {ids.size === 0
-              ? "in no collection"
-              : `in ${plural(ids.size, "collection", "collections")}`}
-          </>
+          bulk ? (
+            plural(books.length, "book", "books")
+          ) : (
+            <>
+              {books[0].title} ·{" "}
+              {counts.size === 0
+                ? "in no collection"
+                : `in ${plural(counts.size, "collection", "collections")}`}
+            </>
+          )
         }
         initialFocus={search}
+        locked={pending}
         onClose={onClose}
       >
         <SearchBox
@@ -149,24 +198,6 @@ export const CollectionPicker = ({ isbn, bookTitle, onClose }: CollectionPickerP
           }}
         />
         <div className="h-[min(58dvh,26rem)] overflow-auto">
-          {failedId !== null && tree && (
-            <div role="alert" className={PICKER_ERROR_CLASS}>
-              <CircleAlert size={18} className="text-danger shrink-0" aria-hidden />
-              <span className="min-w-0 flex-1">
-                Couldn’t update “{tree.byId.get(failedId)?.name}”.
-              </span>
-              <button
-                type="button"
-                className="lb-btn bg-danger-text text-danger-soft px-3.5 text-sm font-bold"
-                onClick={() => {
-                  search.current?.focus();
-                  void toggle(failedId);
-                }}
-              >
-                Try again
-              </button>
-            </div>
-          )}
           {loading ? (
             <div className="text-muted grid h-full place-items-center [&_.lb-barspin]:h-8">
               <BarSpinner label="Loading collections" />
@@ -177,14 +208,14 @@ export const CollectionPicker = ({ isbn, bookTitle, onClose }: CollectionPickerP
                 title="Collections didn’t load"
                 onRetry={() => {
                   void lists.refetch();
-                  void member.refetch();
+                  members.forEach((m) => void m.refetch());
                 }}
               />
             </div>
           ) : term && tree && matches.length === 0 ? (
             <div className="flex flex-col items-center gap-2.5 px-5 py-9 text-center">
               <div className="text-base font-bold">No collection called “{query.trim()}”</div>
-              <div className="text-muted text-sm">Make it now and the book goes straight in.</div>
+              <div className="text-muted text-sm">Make it now. It will be ticked for you.</div>
               <button
                 type="button"
                 className="lb-btn lb-btn--soft mt-1.5 h-12 pr-5.5 pl-4 text-[0.9375rem] font-bold"
@@ -206,7 +237,9 @@ export const CollectionPicker = ({ isbn, bookTitle, onClose }: CollectionPickerP
                     <PickerRow
                       key={node.id}
                       node={node}
-                      checked={ids.has(node.id)}
+                      checked={checkedNow(node.id)}
+                      partial={isPartial(node.id)}
+                      locked={bulk && isFull(node.id)}
                       parents={parentNames(tree, node.id)}
                       onToggle={toggle}
                     />
@@ -216,7 +249,9 @@ export const CollectionPicker = ({ isbn, bookTitle, onClose }: CollectionPickerP
                       key={node.id}
                       node={node}
                       depth={depth}
-                      checked={ids.has(node.id)}
+                      checked={checkedNow(node.id)}
+                      partial={isPartial(node.id)}
+                      locked={bulk && isFull(node.id)}
                       expanded={open.has(node.id)}
                       onExpand={() => toggleOpen(node.id)}
                       onToggle={toggle}
@@ -225,7 +260,11 @@ export const CollectionPicker = ({ isbn, bookTitle, onClose }: CollectionPickerP
             </ul>
           )}
         </div>
-        <div className="border-line flex flex-col gap-1.5 border-t pt-2">
+        <form
+          noValidate
+          className="border-line flex flex-col gap-1.5 border-t pt-2"
+          onSubmit={confirm}
+        >
           <button
             type="button"
             className="text-primary-ink flex h-11 cursor-pointer items-center gap-2 self-start border-0 bg-transparent text-sm font-bold"
@@ -234,24 +273,31 @@ export const CollectionPicker = ({ isbn, bookTitle, onClose }: CollectionPickerP
             <Plus size={18} aria-hidden />
             New collection
           </button>
-          <button
-            type="button"
-            className="lb-btn lb-btn--primary h-12"
-            onClick={() => modal.current?.close()}
-          >
-            Done
-          </button>
-        </div>
+          {error && (
+            <div role="alert" className={PICKER_ERROR_CLASS}>
+              <CircleAlert size={18} className="text-danger shrink-0" aria-hidden />
+              <span className="min-w-0 flex-1">{error}</span>
+            </div>
+          )}
+          <Footer
+            label={bulk ? "Add" : "Save"}
+            busyLabel={bulk ? "Adding" : "Saving"}
+            pending={pending}
+            spinning={spinning}
+            idle={staged.size === 0}
+            onCancel={() => modal.current?.close()}
+          />
+        </form>
       </Modal>
       {creating && (
         <NameDialog
           title="New collection"
-          subtitle="The book goes straight in."
+          subtitle="It will be ticked for you."
           submitLabel="Create"
           busyLabel="Creating"
           onSubmit={async (name) => {
             const created = await create(name, null);
-            await toggle(created.id);
+            stage(created.id);
           }}
           onClose={() => setCreating(false)}
         />

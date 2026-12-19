@@ -5,6 +5,7 @@ import { ScanIcon } from "#/components/icons";
 import { Logo } from "#/components/Logo";
 import { SearchField } from "#/components/search/SearchField";
 import { SearchSheet } from "#/components/search/SearchSheet";
+import { Toaster } from "#/components/Toaster";
 
 const AppLayout = () => (
   <>
@@ -31,6 +32,7 @@ const AppLayout = () => (
       <AccountMenu />
     </header>
     <Outlet />
+    <Toaster />
   </>
 );
 

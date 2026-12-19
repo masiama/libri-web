@@ -1,7 +1,8 @@
 import { useId, useRef, useState } from "react";
 
+import { CollectionPicker } from "#/components/CollectionPicker";
 import { Cover } from "#/components/Cover";
-import { List, X } from "#/components/icons";
+import { List, Plus, Trash2, X } from "#/components/icons";
 import { getGetImageUrl } from "#/generated/api/endpoints";
 import type { BookDTO } from "#/generated/api/models";
 import { formatAuthors } from "#/lib/cover";
@@ -11,11 +12,18 @@ type SelectedBooksProps = {
   books: readonly BookDTO[];
   onRemove: (isbn: string) => void;
   onClear: () => void;
+  onRemoveFromCollection?: () => void;
 };
 
-export const SelectedBooks = ({ books, onRemove, onClear }: SelectedBooksProps) => {
+export const SelectedBooks = ({
+  books,
+  onRemove,
+  onClear,
+  onRemoveFromCollection,
+}: SelectedBooksProps) => {
   const id = useId();
   const [open, setOpen] = useState(false);
+  const [picking, setPicking] = useState(false);
   const list = useRef<HTMLDivElement>(null);
   const fab = useRef<HTMLButtonElement>(null);
   const empty = books.length === 0;
@@ -121,7 +129,47 @@ export const SelectedBooks = ({ books, onRemove, onClear }: SelectedBooksProps) 
             </li>
           ))}
         </ul>
+        <div className="border-line flex flex-col gap-1.5 border-t px-4 pt-3 pb-4">
+          <button
+            type="button"
+            aria-disabled={empty}
+            className="lb-btn lb-btn--primary h-13"
+            onClick={() => {
+              if (empty) return;
+              list.current?.hidePopover();
+              setPicking(true);
+            }}
+          >
+            <Plus size={18} strokeWidth={2.6} aria-hidden />
+            Add to collection
+          </button>
+          {onRemoveFromCollection && (
+            <button
+              type="button"
+              aria-disabled={empty}
+              className="text-danger flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-full border-0 bg-transparent text-[0.9375rem] font-semibold"
+              onClick={() => {
+                if (empty) return;
+                close();
+                onRemoveFromCollection();
+              }}
+            >
+              <Trash2 size={18} aria-hidden />
+              Remove from this collection
+            </button>
+          )}
+        </div>
       </div>
+      {picking && (
+        <CollectionPicker
+          books={books}
+          bulk
+          onClose={() => {
+            setPicking(false);
+            fab.current?.focus();
+          }}
+        />
+      )}
     </>
   );
 };
