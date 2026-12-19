@@ -4,6 +4,25 @@ All notable changes to this project are listed here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the project uses [Semantic Versioning](https://semver.org/).
 
+## [2.1.0] - 2026-12-19
+
+Collections. Needs libri-api v2.2.0.
+
+### Added
+
+- Collections: group your books into named collections, nested as deep as you like (for example NL › Left Bookcase › 3rd shelf). A book can be in many collections.
+- My library has two tabs, My books and Collections. The Collections tab shows a box per top-level collection with cover previews.
+- A collection page with a breadcrumb, sub-collection chips, sort, a pager and a switch to include or leave out books from the collections inside.
+- Create, rename, move and delete a collection. Delete says which collections go and that your books stay.
+- A book's page lists every collection it is in as a chain of links, and has an "Add to collection" button with a picker (tree, search, "New collection"). Ticks apply when you press Save.
+- "Not in any collection" filter on My books.
+- Select mode on My books and on collection pages: tap covers or Shift-click for a range, then use the round button for the list of picked books. Add them to a collection in one go (a dash in the picker means some of them are already in), or remove them from the collection and undo it.
+
+### Changed
+
+- The home page is the My books tab. Collections are at `/collections`.
+- Uses the collection endpoints of libri-api v2.2.0.
+
 ## [2.0.0] - 2026-12-10
 
 Your own library. Needs libri-api v2.0.0.
