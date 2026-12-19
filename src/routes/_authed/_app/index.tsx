@@ -5,6 +5,7 @@ import {
   stripSearchParams,
   useNavigate,
 } from "@tanstack/react-router";
+import clsx from "clsx";
 import { useRef, useState } from "react";
 
 import { BookTile } from "#/components/BookTile";
@@ -15,6 +16,7 @@ import { LoadFailed } from "#/components/LoadFailed";
 import { Logo } from "#/components/Logo";
 import { Pager } from "#/components/Pager";
 import { SelectButton } from "#/components/SelectButton";
+import { SelectedBooks } from "#/components/SelectedBooks";
 import { SortMenu } from "#/components/SortMenu";
 import { useListMyBooks } from "#/generated/api/endpoints";
 import { parsePage } from "#/lib/page";
@@ -86,7 +88,12 @@ const Library = () => {
     return <Navigate to="/" search={{ page: lastPage, sort, unsorted }} replace />;
 
   return (
-    <main className="lg:px-column flex flex-col gap-4 px-5 pt-5 pb-8 md:gap-6 md:px-8 md:pt-7 md:pb-10 lg:pt-8 lg:pb-16">
+    <main
+      className={clsx(
+        "lg:px-column flex flex-col gap-4 px-5 pt-5 md:gap-6 md:px-8 md:pt-7 lg:pt-8",
+        selection.selecting ? "pb-28" : "pb-8 md:pb-10 lg:pb-16",
+      )}
+    >
       <LibraryHeader
         active="books"
         count={isLoading ? undefined : total}
@@ -183,6 +190,13 @@ const Library = () => {
             />
           )}
         </>
+      )}
+      {selection.selecting && (
+        <SelectedBooks
+          books={selection.picked}
+          onRemove={selection.remove}
+          onClear={selection.clear}
+        />
       )}
     </main>
   );

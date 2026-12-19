@@ -10,6 +10,7 @@ import { LoadFailed } from "#/components/LoadFailed";
 import { NotFound } from "#/components/NotFound";
 import { Pager } from "#/components/Pager";
 import { SelectButton } from "#/components/SelectButton";
+import { SelectedBooks } from "#/components/SelectedBooks";
 import { SortMenu } from "#/components/SortMenu";
 import { SubCollections } from "#/components/SubCollections";
 import { useListMyCollectionBooks, useListMyCollections } from "#/generated/api/endpoints";
@@ -91,7 +92,12 @@ const CollectionPage = () => {
   );
 
   return (
-    <main className="lg:px-column flex flex-col gap-4 px-5 pt-5 pb-8 md:gap-6 md:px-8 md:pt-7 md:pb-10 lg:pt-8 lg:pb-16">
+    <main
+      className={clsx(
+        "lg:px-column flex flex-col gap-4 px-5 pt-5 md:gap-6 md:px-8 md:pt-7 lg:pt-8",
+        selection.selecting ? "pb-28" : "pb-8 md:pb-10 lg:pb-16",
+      )}
+    >
       {failed ? (
         <>
           <BackNav />
@@ -210,6 +216,13 @@ const CollectionPage = () => {
             </>
           )}
         </>
+      )}
+      {selection.selecting && (
+        <SelectedBooks
+          books={selection.picked}
+          onRemove={selection.remove}
+          onClear={selection.clear}
+        />
       )}
     </main>
   );
