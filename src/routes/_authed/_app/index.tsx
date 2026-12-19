@@ -14,9 +14,11 @@ import { CoverSkeleton } from "#/components/Loaders";
 import { LoadFailed } from "#/components/LoadFailed";
 import { Logo } from "#/components/Logo";
 import { Pager } from "#/components/Pager";
+import { SelectButton } from "#/components/SelectButton";
 import { SortMenu } from "#/components/SortMenu";
 import { useListMyBooks } from "#/generated/api/endpoints";
 import { parsePage } from "#/lib/page";
+import { useSelection } from "#/lib/selection";
 
 const PAGE_SIZE = 20;
 
@@ -66,6 +68,7 @@ const Library = () => {
     { query: { retry: 2 } },
   );
   const books = data?.content;
+  const selection = useSelection();
   const isLoading = isFetching && !data;
   const retried = useRef(false);
   const focusAfterRetry = (el: HTMLButtonElement | null) => {
@@ -90,6 +93,13 @@ const Library = () => {
         controls={
           !(isError && !data) && (
             <>
+              {(selection.selecting || books?.length !== 0) && (
+                <SelectButton
+                  selecting={selection.selecting}
+                  onStart={selection.start}
+                  onDone={selection.done}
+                />
+              )}
               {(unsorted || books?.length !== 0) && (
                 <button
                   type="button"
@@ -150,6 +160,14 @@ const Library = () => {
                   <BookTile
                     key={book.isbn}
                     book={book}
+                    select={
+                      selection.selecting
+                        ? {
+                            picked: selection.isPicked(book.isbn),
+                            onToggle: (shift) => selection.click(book, books, shift),
+                          }
+                        : undefined
+                    }
                     state={{ libraryPage: page, librarySort: sort, libraryUnsorted: unsorted }}
                   />
                 ))}

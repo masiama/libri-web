@@ -9,12 +9,14 @@ import { CoverSkeleton } from "#/components/Loaders";
 import { LoadFailed } from "#/components/LoadFailed";
 import { NotFound } from "#/components/NotFound";
 import { Pager } from "#/components/Pager";
+import { SelectButton } from "#/components/SelectButton";
 import { SortMenu } from "#/components/SortMenu";
 import { SubCollections } from "#/components/SubCollections";
 import { useListMyCollectionBooks, useListMyCollections } from "#/generated/api/endpoints";
 import { buildTree, pathOf } from "#/lib/collections";
 import { parsePage } from "#/lib/page";
 import { plural } from "#/lib/plural";
+import { useSelection } from "#/lib/selection";
 
 const PAGE_SIZE = 20;
 
@@ -51,6 +53,7 @@ const CollectionPage = () => {
     { includeSub: sub, page: page - 1, size: PAGE_SIZE, sort: [SORTS[sort].api] },
     { query: { retry: 2, enabled: node !== undefined } },
   );
+  const selection = useSelection();
   const retried = useRef(false);
   const focusAfterRetry = (el: HTMLButtonElement | null) => {
     if (!el || !retried.current) return;
@@ -136,6 +139,13 @@ const CollectionPage = () => {
                 </output>
               </div>
               <div className="ml-auto flex gap-2.5">
+                {(selection.selecting || total !== 0) && (
+                  <SelectButton
+                    selecting={selection.selecting}
+                    onStart={selection.start}
+                    onDone={selection.done}
+                  />
+                )}
                 {total !== 0 && (
                   <SortMenu
                     options={SORT_OPTIONS}
@@ -169,8 +179,19 @@ const CollectionPage = () => {
                 gridSkeleton
               ) : (
                 <div className="lb-grid">
-                  {books.data?.content?.map((book) => (
-                    <BookTile key={book.isbn} book={book} />
+                  {books.data?.content?.map((book, _, all) => (
+                    <BookTile
+                      key={book.isbn}
+                      book={book}
+                      select={
+                        selection.selecting
+                          ? {
+                              picked: selection.isPicked(book.isbn),
+                              onToggle: (shift) => selection.click(book, all, shift),
+                            }
+                          : undefined
+                      }
+                    />
                   ))}
                 </div>
               )}
